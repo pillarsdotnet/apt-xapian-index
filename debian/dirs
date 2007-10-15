@@ -1,4 +1,4 @@
-usr/bin
+usr/sbin
 usr/share/doc
 usr/share/apt-xapian-index
 usr/share/apt-xapian-index/plugins
