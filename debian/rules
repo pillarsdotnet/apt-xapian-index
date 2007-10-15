@@ -3,4 +3,7 @@
 include /usr/share/cdbs/1/rules/debhelper.mk
 
 build/apt-xapian-index::
-	help2man update-apt-xapian-index > update-apt-xapian-index.8
+	help2man ./update-apt-xapian-index > update-apt-xapian-index.8
+
+clean::
+	rm -f update-apt-xapian-index.8

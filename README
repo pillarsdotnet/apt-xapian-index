@@ -28,18 +28,24 @@ Writing a plugin:
    documentations on what they should do.
  - Take a look at the other plugins for examples: there are many of them.
 
+Packages with Xapian bindings that can be uses for querying the database:
+ - C++: libxapian-dev
+ - Perl: libsearch-xapian-perl
+ - Ruby: libxapian-ruby1.8
+ - Python: python-xapian
+ - Tcl: tclxapian
+ - PHP: php5-xapian
+
+ The C++ API documentation is in the package xapian-doc.  The documentation of
+ the other languages is in the same package as the bindings.
+
+ Examples can be found in xapian-examples, as well as in apt-xapian-index.
+
+ Some low-level tools to access the database can be found in xapian-tools.
+ 
+ Please see http://www.xapian.org and http://www.xapian.org/docs/
+
+
 To do:
  - Example queries
  - Example scripts
- - List of Xapian bindings (each has its own documentation)
-   libsearch-xapian-perl
-   libxapian-dev
-   libxapian-ruby1.8
-   php5-xapian
-   python-xapian
-   tclxapian
- - Pointers to Xapian API documentation for the various languages
-   xapian-doc
-   xapian-examples
-   xapian-tools
-   http://www.xapian.org/docs/
