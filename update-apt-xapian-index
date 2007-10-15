@@ -6,67 +6,199 @@ import warnings
 warnings.filterwarnings("ignore","apt API not stable yet")
 import apt
 warnings.resetwarnings()
-import os, os.path, sys, re, imp, glob, xapian, textwrap
+import os, os.path, sys, re, imp, glob, xapian, textwrap, shutil, fcntl, errno, itertools
 
 # Setup configuration
 PLUGINDIR = os.environ.get("AXI_PLUGIN_DIR", "/usr/share/apt-xapian-index/plugins")
 VALUESCONF = os.environ.get("AXI_VALUES_CONF", "/etc/apt/xapian-index-values.conf")
 XAPIANDBPATH = os.environ.get("AXI_DB_PATH", "/var/lib/apt-xapian-index")
-XAPIANDBSTAMP = XAPIANDBPATH+"/ax-update-timestamp"
-XAPIANDBDOC = XAPIANDBPATH+"/ax-README"
+XAPIANDBSTAMP = XAPIANDBPATH + "/update-timestamp"
+XAPIANDBLOCK = XAPIANDBPATH + "/update-lock"
+XAPIANDBDOC = XAPIANDBPATH + "/README"
 
-# Read the "/etc/services"-style database of value indices
-try:
-    rmcomments = re.compile("\s*(#.*)?$")
-    splitter = re.compile("\s+")
-    values = {}
-    for idx, line in enumerate(open(VALUESCONF)):
-        # Remove comments and trailing spaces
-        line = rmcomments.sub("", line)
-        # Skip empty lines
-        if len(line) == 0: continue
-        # Split the line
-        fields = splitter.split(line)
-        if len(fields) < 2:
-            print >>sys.stderr, "Ignoring line %s:%d: only 1 value found when I need at least the value name and number" % (VALUESCONF, idx+1)
-            continue
-        # Parse the number
+#
+# Function definitions
+#
+
+def readValueDB(pathname):
+    """
+    Read the "/etc/services"-style database of value indices
+    """
+    try:
+        rmcomments = re.compile("\s*(#.*)?$")
+        splitter = re.compile("\s+")
+        values = {}
+        for idx, line in enumerate(open(pathname)):
+            # Remove comments and trailing spaces
+            line = rmcomments.sub("", line)
+            # Skip empty lines
+            if len(line) == 0: continue
+            # Split the line
+            fields = splitter.split(line)
+            if len(fields) < 2:
+                print >>sys.stderr, "Ignoring line %s:%d: only 1 value found when I need at least the value name and number" % (pathname, idx+1)
+                continue
+            # Parse the number
+            try:
+                number = int(fields[1])
+            except ValueError:
+                print >>sys.stderr, "Ignoring line %s:%d: the second column (\"%s\") must be a number" % (pathname, idx+1, fields[1])
+                continue
+            values[fields[0]] = number
+            for alias in fields[2:]:
+                values[alias] = number
+    except OSError, e:
+        # If we can't read the database, fallback to defaults
+        print >>sys.stderr, "Cannot read %s: %s.  Using a minimal default configuration" % (pathname, e)
+        values = dict(
+            installedsize = 1,
+            packagesize = 2
+        )
+    return values
+
+def readPlugins(plugindir):
+    """
+    Read the addons, in sorted order
+    """
+    addons = []
+    for file in sorted(glob.glob(PLUGINDIR+"/*.py")):
+        # Skip non-files and hidden files
+        if not os.path.isfile(file) or file[0] == '.':
+            continue;
+        name = os.path.basename(file)
+        name = os.path.splitext(name)[0]
         try:
-            number = int(fields[1])
-        except ValueError:
-            print >>sys.stderr, "Ignoring line %s:%d: the second column (\"%s\") must be a number" % (VALUESCONF, idx+1, fields[1])
-            continue
-        values[fields[0]] = number
-        for alias in fields[2:]:
-            values[alias] = number
-except OSError, e:
-    # If we can't read the database, fallback to defaults
-    print >>sys.stderr, "Cannot read %s: %s.  Using a minimal default configuration" % (VALUESCONF, e)
-    values = dict(
-        installedsize = 1,
-        packagesize = 2
-    )
+            module = imp.load_source(name, file)
+            addon = module.init(dict(
+                values = values
+            ))
+        except:
+            print >>sys.stderr, "Reading plugin %s:" % file
+            raise
+        addon.name = name
+        addon.filename = os.path.basename(file)
+        addons.append(addon)
+    return addons
+
+def buildIndex(pathname, addons):
+    """
+    Create a new Xapian index with the content provided by the addons
+    """
+    # Create a new Xapian index
+    db = xapian.WritableDatabase(pathname, xapian.DB_CREATE_OR_OVERWRITE)
+
+    # Iterate all Debian packages
+    cache = apt.Cache()
+    for pkg in cache:
+        # TODO: use the progress indicator here, too
+        document = xapian.Document()
+
+        # The document data is the package name
+        document.set_data(pkg.name)
+
+        # Index the package name with a special prefix, to be able to find this
+        # document by exact package name match
+        document.add_term("XP"+pkg.name)
+
+        # Have all the various plugins index their things
+        for addon in addons:
+            addon.index(document, pkg)
+
+        # Add the document to the index
+        db.add_document(document)
+    # FIXME: find out if we need transactions
+    #db.commit_transaction();
+    db.flush()
+
+def writeDoc(pathname, addons):
+    """
+    Write the documentation in the given file
+    """
+    # Collect the documentation
+    docinfo = []
+    for addon in addons:
+        try:
+            doc = addon.doc()
+            if doc != None:
+                docinfo.append(dict(
+                    name = doc['name'],
+                    shortDesc = doc['shortDesc'],
+                    fullDoc = doc['fullDoc']))
+        except:
+            # If a plugin has problem returning documentation, don't worry about it
+            print >>sys.stderr, "Skipping documentation for plugin", addon.filename
+
+    # Write the documentation in pathname
+    out = open(pathname+".tmp", "w")
+    print >>out, textwrap.dedent("""
+    ===============
+    Database layout
+    ===============
+
+    This Xapian database indexes Debian package information.
+
+    Data are indexed either as terms or as values.  Words found in package
+    descriptions are indexed lowercase, and all other kinds of terms have an
+    uppercase prefix as documented below.
+
+    Numbers are indexed as Xapian numeric values.  A list of the meaning of the
+    numeric values is found in ``%s``.
+
+    The data sources used for indexing are:
+    """).lstrip() % VALUESCONF
+
+    for d in docinfo:
+        print >>out, " * %s: %s" % (d['name'], d['shortDesc'])
+
+    print >>out, textwrap.dedent("""
+    This Xapian index follows the conventions for term prefixes described in
+    ``/usr/share/doc/xapian-omega/termprefixes.txt.gz``.
+
+    Extra Debian data sources can define more extended prefixes (starting with
+    ``X``): their meaning is documented below together with the rest of the data
+    source documentation.
+
+
+    -------------------
+    Active data sources
+    -------------------
+
+    """)
+    for d in docinfo:
+        print >>out, d['name']
+        print >>out, '='*len(d['name'])
+        print >>out, textwrap.dedent(d['fullDoc'])
+        print >>out
+
+    out.close()
+    # Atomic update of the documentation
+    os.rename(pathname+".tmp", pathname)
+
+
+#
+# Main program body
+#
+
+# Create the database directory if missing
+if not os.path.isdir(XAPIANDBPATH):
+    os.mkdir(XAPIANDBPATH)
+
+# Lock the session so that we prevent concurrent updates
+lockfd = os.open(XAPIANDBLOCK, os.O_RDONLY | os.O_CREAT)
+try:
+    fcntl.lockf(lockfd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+except IOError, e:
+    if e.errno == errno.EACCES or e.errno == errno.EAGAIN:
+        print >>sys.stderr, "Another update is in progress: aborting."
+        sys.exit(1)
+
+# Read values database
+values = readValueDB(VALUESCONF)
 
 # Read the addons, in sorted order
-addons = []
-for file in sorted(glob.glob(PLUGINDIR+"/*.py")):
-    # Skip non-files and hidden files
-    if not os.path.isfile(file) or file[0] == '.':
-        continue;
-    name = os.path.basename(file)
-    name = os.path.splitext(name)[0]
-    try:
-        module = imp.load_source(name, file)
-        addon = module.init(dict(
-            values = values
-        ))
-    except:
-        print >>sys.stderr, "Reading plugin %s:" % file
-        raise
-    addon.name = name
-    addon.filename = os.path.basename(file)
-    addons.append(addon)
+addons = readPlugins(PLUGINDIR)
 
+# Ensure that we have something to do
 if len(addons) == 0:
     print >>sys.stderr, "No indexing plugins found in %s" % PLUGINDIR
     sys.exit(1)
@@ -79,8 +211,6 @@ try:
     cur_timestamp = os.path.getmtime(XAPIANDBSTAMP)
 except OSError, e:
     cur_timestamp = 0
-    open(XAPIANDBSTAMP, "w").close()
-    os.utime(XAPIANDBSTAMP, (ds_timestamp, ds_timestamp))
     print >>sys.stderr, "Reading current timestamp failed: %s. Assuming the index has not been created yet." % e
 
 # See if we need an update
@@ -89,99 +219,46 @@ if ds_timestamp <= cur_timestamp:
     sys.exit(0)
 
 # Tell the addons to do the long initialisation bits
-
 # TODO: implement a progress status report
 progress = None
 for addon in addons:
     addon.init(progress)
 
-# Open the Xapian index
-db = xapian.WritableDatabase(XAPIANDBPATH, xapian.DB_CREATE_OR_OPEN)                                
+# Create a new Xapian index with the content provided by the addons
+# Xapian takes care of preventing concurrent updates and removing the old
+# database if it's left over by a previous crashed update
 
-# Iterate all Debian packages
-cache = apt.Cache()
-for pkg in cache:
-    document = xapian.Document()
+# Create a temporary file name
+for idx in itertools.count(1):
+    tmpidxfname = "index.%d" % idx
+    dbdir = XAPIANDBPATH + "/" + tmpidxfname
+    if not os.path.exists(dbdir): break;
+buildIndex(dbdir, addons)
 
-    # The document data is the package name
-    document.set_data(pkg.name)
+# Update the 'index' symlink to point at the new index
+try:
+    os.unlink(XAPIANDBPATH + "/index.tmp")
+except OSError:
+    # Ignore the error here: we're deleting it 'just in case', because symlink
+    # wouldn't delete it itself
+    pass
+os.symlink(tmpidxfname, XAPIANDBPATH + "/index.tmp")
+os.rename(XAPIANDBPATH + "/index.tmp", XAPIANDBPATH + "/index")
 
-    # Index the package name with a special prefix, to be able to find this
-    # document by exact package name match
-    document.add_term("XP"+pkg.name)
-
-    # Have all the various plugins index their things
-    for addon in addons:
-        addon.index(document, pkg)
-
-    # Add the document to the index
-    if cur_timestamp:
-        db.replace_document("XP"+pg.name, document)
-    else:
-        db.add_document(document)
+# Remove all other index.* directories that are not the newly created one
+for file in os.listdir(XAPIANDBPATH):
+    if not file.startswith("index."): continue
+    # Don't delete directories
+    if not os.path.isdir(XAPIANDBPATH + "/" + file): continue
+    # Don't delete what we just created
+    if file == tmpidxfname: continue
+    shutil.rmtree(XAPIANDBPATH + "/" + file)
 
 # Commit the changes and update the last update timestamp
-# FIXME: find out if we need transactions
-#db.commit_transaction();
+if not os.path.exists(XAPIANDBSTAMP):
+    open(XAPIANDBSTAMP, "w").close()
 os.utime(XAPIANDBSTAMP, (ds_timestamp, ds_timestamp))
 
-# Collect the documentation
-docinfo = []
-for addon in addons:
-    try:
-        doc = addon.doc()
-        if doc != None:
-            docinfo.append(dict(
-                name = doc['name'],
-                shortDesc = doc['shortDesc'],
-                fullDoc = doc['fullDoc']))
-    except:
-        # If a plugin has problem returning documentation, don't worry about it
-        print >>sys.stderr, "Skipping documentation for plugin", addon.filename
-
-# Write the documentation in XAPIANDBDOC
-out = open(XAPIANDBDOC+".tmp", "w")
-print >>out, """===============
-Database layout
-===============
-
-This Xapian database indexes Debian package information.
-
-Data are indexed either as terms or as values.  Words found in package
-descriptions are indexed lowercase, and all other kinds of terms have an
-uppercase prefix as documented below.
-
-Numbers are indexed as Xapian numeric values.  A list of the meaning of the
-numeric values is found in ``%s``.
-
-The data sources used for indexing are:
-""" % VALUESCONF
-
-for d in docinfo:
-    print >>out, " * %s: %s" % (d['name'], d['shortDesc'])
-
-print >>out, """
-This Xapian index follows the conventions for term prefixes described in
-``/usr/share/doc/xapian-omega/termprefixes.txt.gz``.
-
-Extra Debian data sources can define more extended prefixes (starting with
-``X``): their meaning is documented below together with the rest of the data
-source documentation.
-
-
--------------------
-Active data sources
--------------------
-
-"""
-for d in docinfo:
-    print >>out, d['name']
-    print >>out, '='*len(d['name'])
-    print >>out, textwrap.dedent(d['fullDoc'])
-    print >>out
-
-out.close()
-# Atomic update of the documentation
-os.rename(XAPIANDBDOC+".tmp", XAPIANDBDOC)
+writeDoc(XAPIANDBDOC, addons)
 
 sys.exit(0)
