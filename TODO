@@ -29,8 +29,6 @@ Writing a plugin:
  - Take a look at the other plugins for examples: there are many of them.
 
 To do:
- - help2man manpage
- - Cron job
  - Example queries
  - Example scripts
  - List of Xapian bindings (each has its own documentation)

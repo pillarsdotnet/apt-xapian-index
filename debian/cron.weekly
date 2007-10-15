@@ -1,0 +1,4 @@
+#!/bin/sh
+
+# Rebuild the index
+update-apt-xapian-index --quiet
