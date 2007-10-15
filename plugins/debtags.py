@@ -32,6 +32,44 @@ class Debtags:
         tagFilter = re.compile(r"^special::.+$|^.+::TODO$")
         self.db.read(open(DEBTAGSDB, "r"), lambda x: not tagFilter.match(x))
 
+    def doc(self):
+        """
+        Return documentation information for this data source.
+
+        The documentation information is a dictionary with these keys:
+          name: the name for this data source
+          shortDesc: a short description
+          fullDoc: the full description as a chapter in ReST format
+        """
+        return dict(
+            name = "Debtags",
+            shortDesc = "Debtags tag information",
+            fullDoc = """
+            The Debtags data source indexes Debtags tags as terms with the
+            ``XT`` prefix; for example: 'XTrole::program'.
+
+            Using the ``XT`` terms, queries can be enhanced with semantic
+            information.  Xapian's support for complex expressions in queries
+            can be used to great effect: for example::
+
+                XTrole::program AND XTuse::gameplaying AND (XTinterface::x11 OR XTinterface::3d)
+
+            ``XT`` terms can also be used to improve the quality of search
+            results.  For example, the ``gimp`` package would not usually show
+            up when searching the terms ``image editor``.  This can be solved
+            using the following technique:
+
+             1. Perform a normal query
+             2. Put the first 5 or so results in an Rset
+             3. Call Enquire::get_eset using the Rset and an expand filter that
+                only accepts ``XT`` terms.  This gives you the tags that are
+                most relevant to the query.
+             4. Add the resulting terms to the initial query, and search again.
+
+            The Debtags data source is provided by the ``debtags`` package.
+            """
+        )
+
     def index(self, document, pkg):
         """
         Update the document with the information from this data source.

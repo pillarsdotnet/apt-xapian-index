@@ -6,7 +6,7 @@ import warnings
 warnings.filterwarnings("ignore","apt API not stable yet")
 import apt
 warnings.resetwarnings()
-import os, os.path, sys, re, imp, glob, xapian
+import os, os.path, sys, re, imp, glob, xapian, textwrap
 
 # Setup configuration
 PLUGINDIR = os.environ.get("AXI_PLUGIN_DIR", "/usr/share/apt-xapian-index/plugins")
@@ -39,10 +39,9 @@ try:
         values[fields[0]] = number
         for alias in fields[2:]:
             values[alias] = number
-except:
+except OSError, e:
     # If we can't read the database, fallback to defaults
-    print >>sys.stderr, "Cannot read %s." % VALUESCONF
-    print >>sys.stderr, "Using a minimum default configuration"
+    print >>sys.stderr, "Cannot read %s: %s.  Using a minimal default configuration" % (VALUESCONF, e)
     values = dict(
         installedsize = 1,
         packagesize = 2
@@ -64,6 +63,7 @@ for file in sorted(glob.glob(PLUGINDIR+"/*.py")):
     except:
         print >>sys.stderr, "Reading plugin %s:" % file
         raise
+    addon.name = name
     addon.filename = os.path.basename(file)
     addons.append(addon)
 
@@ -71,18 +71,21 @@ if len(addons) == 0:
     print >>sys.stderr, "No indexing plugins found in %s" % PLUGINDIR
     sys.exit(1)
 
+# Get the most recent modification timestamp of the data sources
+ds_timestamp = max([x.timestamp() for x in addons])
+
 # Get the timestamp of the last database update
 try:
     cur_timestamp = os.path.getmtime(XAPIANDBSTAMP)
-except OSError:
+except OSError, e:
     cur_timestamp = 0
-    print >>sys.stderr, "Reading current timestamp failed."
-    print >>sys.stderr, "Assuming the database has not been created yet"
+    open(XAPIANDBSTAMP, "w").close()
+    os.utime(XAPIANDBSTAMP, (ds_timestamp, ds_timestamp))
+    print >>sys.stderr, "Reading current timestamp failed: %s. Assuming the index has not been created yet." % e
 
 # See if we need an update
-ds_timestamp = max([x.timestamp() for x in addons])
 if ds_timestamp <= cur_timestamp:
-    print "The database is up to date"
+    print "The index %s is up to date" % XAPIANDBPATH
     sys.exit(0)
 
 # Tell the addons to do the long initialisation bits
@@ -92,7 +95,7 @@ progress = None
 for addon in addons:
     addon.init(progress)
 
-# Open the Xapian database
+# Open the Xapian index
 db = xapian.WritableDatabase(XAPIANDBPATH, xapian.DB_CREATE_OR_OPEN)                                
 
 # Iterate all Debian packages
@@ -111,7 +114,7 @@ for pkg in cache:
     for addon in addons:
         addon.index(document, pkg)
 
-    # Add the document to the database
+    # Add the document to the index
     if cur_timestamp:
         db.replace_document("XP"+pg.name, document)
     else:
@@ -122,7 +125,7 @@ for pkg in cache:
 #db.commit_transaction();
 os.utime(XAPIANDBSTAMP, (ds_timestamp, ds_timestamp))
 
-# Write the documentation
+# Collect the documentation
 docinfo = []
 for addon in addons:
     try:
@@ -134,18 +137,51 @@ for addon in addons:
                 fullDoc = doc['fullDoc']))
     except:
         # If a plugin has problem returning documentation, don't worry about it
-        print >>sys.stderr, "Skipping documentation for plugin %s", addon.filename
+        print >>sys.stderr, "Skipping documentation for plugin", addon.filename
 
 # Write the documentation in XAPIANDBDOC
+out = open(XAPIANDBDOC+".tmp", "w")
+print >>out, """===============
+Database layout
+===============
+
+This Xapian database indexes Debian package information.
+
+Data are indexed either as terms or as values.  Words found in package
+descriptions are indexed lowercase, and all other kinds of terms have an
+uppercase prefix as documented below.
+
+Numbers are indexed as Xapian numeric values.  A list of the meaning of the
+numeric values is found in ``%s``.
+
+The data sources used for indexing are:
+""" % VALUESCONF
+
+for d in docinfo:
+    print >>out, " * %s: %s" % (d['name'], d['shortDesc'])
+
+print >>out, """
+This Xapian index follows the conventions for term prefixes described in
+``/usr/share/doc/xapian-omega/termprefixes.txt.gz``.
+
+Extra Debian data sources can define more extended prefixes (starting with
+``X``): their meaning is documented below together with the rest of the data
+source documentation.
+
+
+-------------------
+Active data sources
+-------------------
+
+"""
+for d in docinfo:
+    print >>out, d['name']
+    print >>out, '='*len(d['name'])
+    print >>out, textwrap.dedent(d['fullDoc'])
+    print >>out
+
+out.close()
+# Atomic update of the documentation
+os.rename(XAPIANDBDOC+".tmp", XAPIANDBDOC)
 
 sys.exit(0)
-
-
-#		// Add the values
-#		doc.add_value(VAL_APT_INSTALLED_SIZE, Xapian::sortable_serialise(rec.installedSize()));
-#		doc.add_value(VAL_APT_PACKAGE_SIZE, Xapian::sortable_serialise(rec.packageSize()));
-#
-#		// Call the extra indexers
-#		for (vector<const TextSearch::ExtraIndexer*>::const_iterator i = extraIndexers.begin();
-#				i != extraIndexers.end(); ++i)
-#			(**i)(doc, rec);

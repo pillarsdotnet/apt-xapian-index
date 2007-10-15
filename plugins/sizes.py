@@ -24,6 +24,24 @@ class Sizes:
         file = apt.apt_pkg.Config.FindFile("Dir::Cache::pkgcache")
         return os.path.getmtime(file)
 
+    def doc(self):
+        """
+        Return documentation information for this data source.
+
+        The documentation information is a dictionary with these keys:
+          name: the name for this data source
+          shortDesc: a short description
+          fullDoc: the full description as a chapter in ReST format
+        """
+        return dict(
+            name = "Sizes",
+            shortDesc = "package sizes indexed as values",
+            fullDoc = """
+            The Sizes data source indexes the package size and the installed
+            size as the ``packagesize`` and ``installedsize`` Xapian values.
+            """
+        )
+
     def init(self, progress):
         """
         If needed, perform long initialisation tasks here.

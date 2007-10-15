@@ -30,6 +30,27 @@ class Descriptions:
         self.indexer = xapian.TermGenerator()
         self.indexer.set_stemmer(self.stemmer)
 
+    def doc(self):
+        """
+        Return documentation information for this data source.
+
+        The documentation information is a dictionary with these keys:
+          name: the name for this data source
+          shortDesc: a short description
+          fullDoc: the full description as a chapter in ReST format
+        """
+        return dict(
+            name = "Package descriptions",
+            shortDesc = "terms extracted from the package descriptions using Xapian's TermGenerator",
+            fullDoc = """
+            The Descriptions data source simply uses Xapian's TermGenerator to
+            tokenise and index the package descriptions.
+
+            Currently this creates normal terms as well as stemmed terms
+            prefixed with ``Z``.
+            """
+        )
+
     def index(self, document, pkg):
         """
         Update the document with the information from this data source.
