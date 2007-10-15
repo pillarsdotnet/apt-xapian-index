@@ -1,0 +1,27 @@
+Every data source has its own db (possibly easy to read plaintext) in /var/lib/somewhere
+Every data source has a tool to keep their own db up to date
+The data that can be indexed ends up in the xapian db
+ - central update procedure
+ - fed enough data to do differential updates when xapian will make it fast
+Document the indexing strategy and the Xapian layout
+ - Tokenizing strategy
+ - Prefixes
+    - XP for package name
+    - XT for tag
+    - ? for stemmed (see what prefixes TermGenerator uses)
+      13:53 #xapian < ojwb> see docs/termprefixes.txt in xapian-omega
+      13:53 #xapian < ojwb> 'S' is for Subject btw...
+      13:53 #xapian < ojwb> 'Z' is stemmed
+ - Value indexes
+    - /etc/apt/apt-xapian-prefixes in the style of /etc/services ?
+
+
+update-apt-xapian-index
+  python, carica plugin da una directory
+  ogni plugin dà:
+   - informazioni sul plugin (dict con: versione API)
+   - data di ultima modifica
+   - funzione che aggiunge i dati a / cambia i dati in un Xapian::Document
+     parametri: il document, il nome del pacchetto, il record di python-apt
+
+ - Progress indicator for plugins (at least during init)

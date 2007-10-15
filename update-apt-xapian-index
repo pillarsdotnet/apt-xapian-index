@@ -1,0 +1,151 @@
+#!/usr/bin/python
+
+import warnings
+# Yes, apt, thanks, I know, the api isn't stable, thank you so very much
+#warnings.simplefilter('ignore', FutureWarning)
+warnings.filterwarnings("ignore","apt API not stable yet")
+import apt
+warnings.resetwarnings()
+import os, os.path, sys, re, imp, glob, xapian
+
+# Setup configuration
+PLUGINDIR = os.environ.get("AXI_PLUGIN_DIR", "/usr/share/apt-xapian-index/plugins")
+VALUESCONF = os.environ.get("AXI_VALUES_CONF", "/etc/apt/xapian-index-values.conf")
+XAPIANDBPATH = os.environ.get("AXI_DB_PATH", "/var/lib/apt-xapian-index")
+XAPIANDBSTAMP = XAPIANDBPATH+"/ax-update-timestamp"
+XAPIANDBDOC = XAPIANDBPATH+"/ax-README"
+
+# Read the "/etc/services"-style database of value indices
+try:
+    rmcomments = re.compile("\s*(#.*)?$")
+    splitter = re.compile("\s+")
+    values = {}
+    for idx, line in enumerate(open(VALUESCONF)):
+        # Remove comments and trailing spaces
+        line = rmcomments.sub("", line)
+        # Skip empty lines
+        if len(line) == 0: continue
+        # Split the line
+        fields = splitter.split(line)
+        if len(fields) < 2:
+            print >>sys.stderr, "Ignoring line %s:%d: only 1 value found when I need at least the value name and number" % (VALUESCONF, idx+1)
+            continue
+        # Parse the number
+        try:
+            number = int(fields[1])
+        except ValueError:
+            print >>sys.stderr, "Ignoring line %s:%d: the second column (\"%s\") must be a number" % (VALUESCONF, idx+1, fields[1])
+            continue
+        values[fields[0]] = number
+        for alias in fields[2:]:
+            values[alias] = number
+except:
+    # If we can't read the database, fallback to defaults
+    print >>sys.stderr, "Cannot read %s." % VALUESCONF
+    print >>sys.stderr, "Using a minimum default configuration"
+    values = dict(
+        installedsize = 1,
+        packagesize = 2
+    )
+
+# Read the addons, in sorted order
+addons = []
+for file in sorted(glob.glob(PLUGINDIR+"/*.py")):
+    # Skip non-files and hidden files
+    if not os.path.isfile(file) or file[0] == '.':
+        continue;
+    name = os.path.basename(file)
+    name = os.path.splitext(name)[0]
+    try:
+        module = imp.load_source(name, file)
+        addon = module.init(dict(
+            values = values
+        ))
+    except:
+        print >>sys.stderr, "Reading plugin %s:" % file
+        raise
+    addon.filename = os.path.basename(file)
+    addons.append(addon)
+
+if len(addons) == 0:
+    print >>sys.stderr, "No indexing plugins found in %s" % PLUGINDIR
+    sys.exit(1)
+
+# Get the timestamp of the last database update
+try:
+    cur_timestamp = os.path.getmtime(XAPIANDBSTAMP)
+except OSError:
+    cur_timestamp = 0
+    print >>sys.stderr, "Reading current timestamp failed."
+    print >>sys.stderr, "Assuming the database has not been created yet"
+
+# See if we need an update
+ds_timestamp = max([x.timestamp() for x in addons])
+if ds_timestamp <= cur_timestamp:
+    print "The database is up to date"
+    sys.exit(0)
+
+# Tell the addons to do the long initialisation bits
+
+# TODO: implement a progress status report
+progress = None
+for addon in addons:
+    addon.init(progress)
+
+# Open the Xapian database
+db = xapian.WritableDatabase(XAPIANDBPATH, xapian.DB_CREATE_OR_OPEN)                                
+
+# Iterate all Debian packages
+cache = apt.Cache()
+for pkg in cache:
+    document = xapian.Document()
+
+    # The document data is the package name
+    document.set_data(pkg.name)
+
+    # Index the package name with a special prefix, to be able to find this
+    # document by exact package name match
+    document.add_term("XP"+pkg.name)
+
+    # Have all the various plugins index their things
+    for addon in addons:
+        addon.index(document, pkg)
+
+    # Add the document to the database
+    if cur_timestamp:
+        db.replace_document("XP"+pg.name, document)
+    else:
+        db.add_document(document)
+
+# Commit the changes and update the last update timestamp
+# FIXME: find out if we need transactions
+#db.commit_transaction();
+os.utime(XAPIANDBSTAMP, (ds_timestamp, ds_timestamp))
+
+# Write the documentation
+docinfo = []
+for addon in addons:
+    try:
+        doc = addon.doc()
+        if doc != None:
+            docinfo.append(dict(
+                name = doc['name'],
+                shortDesc = doc['shortDesc'],
+                fullDoc = doc['fullDoc']))
+    except:
+        # If a plugin has problem returning documentation, don't worry about it
+        print >>sys.stderr, "Skipping documentation for plugin %s", addon.filename
+
+# Write the documentation in XAPIANDBDOC
+
+sys.exit(0)
+
+
+#		// Add the values
+#		doc.add_value(VAL_APT_INSTALLED_SIZE, Xapian::sortable_serialise(rec.installedSize()));
+#		doc.add_value(VAL_APT_PACKAGE_SIZE, Xapian::sortable_serialise(rec.packageSize()));
+#
+#		// Call the extra indexers
+#		for (vector<const TextSearch::ExtraIndexer*>::const_iterator i = extraIndexers.begin();
+#				i != extraIndexers.end(); ++i)
+#			(**i)(doc, rec);
