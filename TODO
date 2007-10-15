@@ -2,31 +2,46 @@ Repo:
   svn://svn.debian.org/collab-maint/deb-maint/apt-xapian-index/trunk/
   svn+ssh://svn.debian.org/svn/collab-maint/deb-maint/apt-xapian-index/trunk/
 
+Idea:
+ - Many data sources each maintain their own data, but provide a plugin to
+   index that data in a single, big Xapian database.
+ - Every data source has its own db (possibly easy to read plaintext) in
+   /var/lib/somewhere
+ - Every data source has a tool to keep their own db up to date (e.g.
+   downloading new data from the net, or whatever)
+ - Every data source installs a plugin in /usr/share/apt-xapian/index/plugins
+   that adds information from the data source into Xapian documents during
+   indexing
 
-Every data source has its own db (possibly easy to read plaintext) in /var/lib/somewhere
-Every data source has a tool to keep their own db up to date
-The data that can be indexed ends up in the xapian db
- - central update procedure
- - fed enough data to do differential updates when xapian will make it fast
-Document the indexing strategy and the Xapian layout
- - Tokenizing strategy
- - Prefixes
-    - XP for package name
-    - XT for tag
-    - ? for stemmed (see what prefixes TermGenerator uses)
-      13:53 #xapian < ojwb> see docs/termprefixes.txt in xapian-omega
-      13:53 #xapian < ojwb> 'S' is for Subject btw...
-      13:53 #xapian < ojwb> 'Z' is stemmed
- - Value indexes
-    - /etc/apt/apt-xapian-prefixes in the style of /etc/services ?
+Technicalities:
+ - There is a central update procedure, but it is fed enough data to do
+   differential updates when xapian will make it faster to do so
+ - Next to the database there is a README file with information about how the
+   index is built and how it can be queried.  Every indexing plugin adds
+   information to this README
+ - Xapian values are looked up by index.  Indexes are given names using a
+   configuration file in the style of /etc/services, located at
+   /etc/apt/xapian-index-values.conf
 
+Writing a plugin:
+ - Take a look at plugins/template.py: it contains all the methods and full
+   documentations on what they should do.
+ - Take a look at the other plugins for examples: there are many of them.
 
-update-apt-xapian-index
-  python, carica plugin da una directory
-  ogni plugin dà:
-   - informazioni sul plugin (dict con: versione API)
-   - data di ultima modifica
-   - funzione che aggiunge i dati a / cambia i dati in un Xapian::Document
-     parametri: il document, il nome del pacchetto, il record di python-apt
-
- - Progress indicator for plugins (at least during init)
+To do:
+ - help2man manpage
+ - Cron job
+ - Example queries
+ - Example scripts
+ - List of Xapian bindings (each has its own documentation)
+   libsearch-xapian-perl
+   libxapian-dev
+   libxapian-ruby1.8
+   php5-xapian
+   python-xapian
+   tclxapian
+ - Pointers to Xapian API documentation for the various languages
+   xapian-doc
+   xapian-examples
+   xapian-tools
+   http://www.xapian.org/docs/

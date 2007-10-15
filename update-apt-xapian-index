@@ -6,7 +6,7 @@ import warnings
 warnings.filterwarnings("ignore","apt API not stable yet")
 import apt
 warnings.resetwarnings()
-import os, os.path, sys, re, imp, glob, xapian, textwrap, shutil, fcntl, errno, itertools
+import os, os.path, sys, re, imp, glob, xapian, textwrap, shutil, fcntl, errno, itertools, time
 
 # Setup configuration
 PLUGINDIR = os.environ.get("AXI_PLUGIN_DIR", "/usr/share/apt-xapian-index/plugins")
@@ -19,24 +19,67 @@ XAPIANDBDOC = XAPIANDBPATH + "/README"
 class Progress:
     def __init__(self):
         self.task = None
+        self.halfway = False
+        self.is_verbose = False
     def begin(self, task):
         self.task = task
         print "%s..." % self.task,
         sys.stdout.flush()
+        self.halfway = True
     def progress(self, percent):
         print "\r%s... %d%%" % (self.task, percent),
         sys.stdout.flush()
+        self.halfway = True
     def end(self):
         print "\r%s: done.  " % self.task
+        self.halfway = False
+    def verbose(self, *args):
+        if not self.is_verbose: return
+        if self.halfway:
+            print
+        print " ".join(args)
+        self.halfway = False
+    def notice(self, *args):
+        if self.halfway:
+            print
+        print >>sys.stderr, " ".join(args)
+        self.halfway = False
+    def warning(self, *args):
+        if self.halfway:
+            print
+        print >>sys.stderr, " ".join(args)
+        self.halfway = False
+    def error(self, *args):
+        if self.halfway:
+            print
+        print >>sys.stderr, " ".join(args)
+        self.halfway = False
+
+class SilentProgress:
+    def begin(self, task):
+        pass
+    def progress(self, percent):
+        pass
+    def end(self):
+        pass
+    def verbose(self, *args):
+        pass
+    def notice(self, *args):
+        pass
+    def warning(self, *args):
+        print >>sys.stderr, " ".join(args)
+    def error(self, *args):
+        print >>sys.stderr, " ".join(args)
 
 #
 # Function definitions
 #
 
-def readValueDB(pathname):
+def readValueDB(pathname, progress):
     """
     Read the "/etc/services"-style database of value indices
     """
+    progress.verbose("Reading %s." % pathname)
     try:
         rmcomments = re.compile("\s*(#.*)?$")
         splitter = re.compile("\s+")
@@ -49,45 +92,42 @@ def readValueDB(pathname):
             # Split the line
             fields = splitter.split(line)
             if len(fields) < 2:
-                print >>sys.stderr, "Ignoring line %s:%d: only 1 value found when I need at least the value name and number" % (pathname, idx+1)
+                progress.warning("Ignoring line %s:%d: only 1 value found when I need at least the value name and number" % (pathname, idx+1))
                 continue
             # Parse the number
             try:
                 number = int(fields[1])
             except ValueError:
-                print >>sys.stderr, "Ignoring line %s:%d: the second column (\"%s\") must be a number" % (pathname, idx+1, fields[1])
+                progress.warning("Ignoring line %s:%d: the second column (\"%s\") must be a number" % (pathname, idx+1, fields[1]))
                 continue
             values[fields[0]] = number
             for alias in fields[2:]:
                 values[alias] = number
     except OSError, e:
         # If we can't read the database, fallback to defaults
-        print >>sys.stderr, "Cannot read %s: %s.  Using a minimal default configuration" % (pathname, e)
+        progress.notice("Cannot read %s: %s.  Using a minimal default configuration" % (pathname, e))
         values = dict(
             installedsize = 1,
             packagesize = 2
         )
     return values
 
-def readPlugins(plugindir):
+def readPlugins(plugindir, progress):
     """
     Read the addons, in sorted order
     """
     addons = []
     for file in sorted(glob.glob(PLUGINDIR+"/*.py")):
+        progress.verbose("Reading plugin %s." % file)
         # Skip non-files and hidden files
         if not os.path.isfile(file) or file[0] == '.':
             continue;
         name = os.path.basename(file)
         name = os.path.splitext(name)[0]
-        try:
-            module = imp.load_source(name, file)
-            addon = module.init(dict(
-                values = values
-            ))
-        except:
-            print >>sys.stderr, "Reading plugin %s:" % file
-            raise
+        module = imp.load_source(name, file)
+        addon = module.init(dict(
+            values = values
+        ))
         addon.name = name
         addon.filename = os.path.basename(file)
         addons.append(addon)
@@ -101,6 +141,8 @@ def buildIndex(pathname, addons, progress):
 
     # Create a new Xapian index
     db = xapian.WritableDatabase(pathname, xapian.DB_CREATE_OR_OVERWRITE)
+    # It seems to be faster without transactions, at the moment
+    #db.begin_transaction(False)
 
     # Iterate all Debian packages
     cache = apt.Cache()
@@ -124,15 +166,15 @@ def buildIndex(pathname, addons, progress):
 
         # Add the document to the index
         db.add_document(document)
-    # FIXME: find out if we need transactions
     #db.commit_transaction();
     db.flush()
     progress.end()
 
-def writeDoc(pathname, addons):
+def writeDoc(pathname, addons, progress):
     """
     Write the documentation in the given file
     """
+    progress.verbose("Writing documentation to %s." % pathname)
     # Collect the documentation
     docinfo = []
     for addon in addons:
@@ -145,7 +187,7 @@ def writeDoc(pathname, addons):
                     fullDoc = doc['fullDoc']))
         except:
             # If a plugin has problem returning documentation, don't worry about it
-            print >>sys.stderr, "Skipping documentation for plugin", addon.filename
+            progress.notice("Skipping documentation for plugin", addon.filename)
 
     # Write the documentation in pathname
     out = open(pathname+".tmp", "w")
@@ -178,6 +220,12 @@ def writeDoc(pathname, addons):
     ``X``): their meaning is documented below together with the rest of the data
     source documentation.
 
+    At the very least, at least one term with the package name and the XP
+    prefix will be present in every document in the database.  This allows to
+    quickly lookup a Xapian document by package name.
+
+    The user data associated to a Xapian document is the package name.
+
 
     -------------------
     Active data sources
@@ -199,10 +247,44 @@ def writeDoc(pathname, addons):
 # Main program body
 #
 
-# TODO: Commandline parser, quiet mode for crontab
+from optparse import OptionParser
+
+VERSION="0.1"
+
+class Parser(OptionParser):
+    def __init__(self, *args, **kwargs):
+        OptionParser.__init__(self, *args, **kwargs)
+
+    def error(self, msg):
+        sys.stderr.write("%s: error: %s\n\n" % (self.get_prog_name(), msg))
+        self.print_help(sys.stderr)
+        sys.exit(2)
+
+parser = Parser(usage="usage: %prog [options]",
+                version="%prog "+ VERSION,
+                description="Rebuild the Apt Xapian index")
+parser.add_option("-q", "--quiet", action="store_true", help="quiet mode: only output fatal errors")
+parser.add_option("-v", "--verbose", action="store_true", help="verbose mode")
+parser.add_option("-f", "--force", action="store_true", help="force database rebuild even if it's already up to date")
+
+(options, args) = parser.parse_args()
+
+#if options.quiet: print "quiet"
+#if options.verbose: print "verbose"
+#if options.force: print "force"
+
+# Instantiate the progress report
+if options.quiet:
+    progress = SilentProgress()
+else:
+    progress = Progress()
+
+if options.verbose:
+    progress.is_verbose = True
 
 # Create the database directory if missing
 if not os.path.isdir(XAPIANDBPATH):
+    progress.verbose("Creating the database directory at %s" % XAPIANDBPATH)
     os.mkdir(XAPIANDBPATH)
 
 # Lock the session so that we prevent concurrent updates
@@ -211,18 +293,18 @@ try:
     fcntl.lockf(lockfd, fcntl.LOCK_EX | fcntl.LOCK_NB)
 except IOError, e:
     if e.errno == errno.EACCES or e.errno == errno.EAGAIN:
-        print >>sys.stderr, "Another update is in progress: aborting."
+        progress.notice("Another update is in progress: aborting.")
         sys.exit(1)
 
 # Read values database
-values = readValueDB(VALUESCONF)
+values = readValueDB(VALUESCONF, progress)
 
 # Read the addons, in sorted order
-addons = readPlugins(PLUGINDIR)
+addons = readPlugins(PLUGINDIR, progress)
 
 # Ensure that we have something to do
 if len(addons) == 0:
-    print >>sys.stderr, "No indexing plugins found in %s" % PLUGINDIR
+    progress.notice("No indexing plugins found in %s" % PLUGINDIR)
     sys.exit(1)
 
 # Get the most recent modification timestamp of the data sources
@@ -233,15 +315,22 @@ try:
     cur_timestamp = os.path.getmtime(XAPIANDBSTAMP)
 except OSError, e:
     cur_timestamp = 0
-    print >>sys.stderr, "Reading current timestamp failed: %s. Assuming the index has not been created yet." % e
+    progress.notice("Reading current timestamp failed: %s. Assuming the index has not been created yet." % e)
+
+if options.verbose:
+    progress.verbose("Most recent dataset:    %s." % time.ctime(ds_timestamp))
+    progress.verbose("Most recent update for: %s." % time.ctime(cur_timestamp))
 
 # See if we need an update
 if ds_timestamp <= cur_timestamp:
-    print "The index %s is up to date" % XAPIANDBPATH
-    sys.exit(0)
+    if options.force:
+        progress.notice("The index %s is up to date, but rebuilding anyway as requested." % XAPIANDBPATH)
+    else:
+        progress.notice("The index %s is up to date" % XAPIANDBPATH)
+        sys.exit(0)
 
 # Tell the addons to do the long initialisation bits
-progress = Progress()
+progress.verbose("Initializing plugins.")
 for addon in addons:
     addon.init(progress)
 
@@ -257,6 +346,7 @@ for idx in itertools.count(1):
 buildIndex(dbdir, addons, progress)
 
 # Update the 'index' symlink to point at the new index
+progress.verbose("Installing the new index.")
 try:
     os.unlink(XAPIANDBPATH + "/index.tmp")
 except OSError:
@@ -273,13 +363,15 @@ for file in os.listdir(XAPIANDBPATH):
     if not os.path.isdir(XAPIANDBPATH + "/" + file): continue
     # Don't delete what we just created
     if file == tmpidxfname: continue
-    shutil.rmtree(XAPIANDBPATH + "/" + file)
+    fullpath = XAPIANDBPATH + "/" + file
+    progress.verbose("Removing old index %s." % fullpath)
+    shutil.rmtree(fullpath)
 
 # Commit the changes and update the last update timestamp
 if not os.path.exists(XAPIANDBSTAMP):
     open(XAPIANDBSTAMP, "w").close()
 os.utime(XAPIANDBSTAMP, (ds_timestamp, ds_timestamp))
 
-writeDoc(XAPIANDBDOC, addons)
+writeDoc(XAPIANDBDOC, addons, progress)
 
 sys.exit(0)
