@@ -135,7 +135,8 @@ def writeDoc(pathname, addons):
     Database layout
     ===============
 
-    This Xapian database indexes Debian package information.
+    This Xapian database indexes Debian package information.  To query the
+    database, open it as ``%s/index``.
 
     Data are indexed either as terms or as values.  Words found in package
     descriptions are indexed lowercase, and all other kinds of terms have an
@@ -145,7 +146,7 @@ def writeDoc(pathname, addons):
     numeric values is found in ``%s``.
 
     The data sources used for indexing are:
-    """).lstrip() % VALUESCONF
+    """).lstrip() % (XAPIANDBPATH, VALUESCONF)
 
     for d in docinfo:
         print >>out, " * %s: %s" % (d['name'], d['shortDesc'])
