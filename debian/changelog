@@ -1,0 +1,5 @@
+apt-xapian-index (0.1) unstable; urgency=low
+
+  * Initial release.
+
+ -- Enrico Zini <enrico@debian.org>  Mon, 15 Oct 2007 14:09:31 +0100
