@@ -27,10 +27,12 @@ class Debtags:
 
         The progress indicator can be used to report progress.
         """
+        progress.begin("Reading Debtags database")
         self.db = debtags.DB()
         # Read full database, skipping special and todo tags
         tagFilter = re.compile(r"^special::.+$|^.+::TODO$")
         self.db.read(open(DEBTAGSDB, "r"), lambda x: not tagFilter.match(x))
+        progress.end()
 
     def doc(self):
         """

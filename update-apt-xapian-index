@@ -16,6 +16,19 @@ XAPIANDBSTAMP = XAPIANDBPATH + "/update-timestamp"
 XAPIANDBLOCK = XAPIANDBPATH + "/update-lock"
 XAPIANDBDOC = XAPIANDBPATH + "/README"
 
+class Progress:
+    def __init__(self):
+        self.task = None
+    def begin(self, task):
+        self.task = task
+        print "%s..." % self.task,
+        sys.stdout.flush()
+    def progress(self, percent):
+        print "\r%s... %d%%" % (self.task, percent),
+        sys.stdout.flush()
+    def end(self):
+        print "\r%s: done.  " % self.task
+
 #
 # Function definitions
 #
@@ -80,17 +93,22 @@ def readPlugins(plugindir):
         addons.append(addon)
     return addons
 
-def buildIndex(pathname, addons):
+def buildIndex(pathname, addons, progress):
     """
     Create a new Xapian index with the content provided by the addons
     """
+    progress.begin("Rebuilding Xapian index")
+
     # Create a new Xapian index
     db = xapian.WritableDatabase(pathname, xapian.DB_CREATE_OR_OVERWRITE)
 
     # Iterate all Debian packages
     cache = apt.Cache()
-    for pkg in cache:
-        # TODO: use the progress indicator here, too
+    count = len(cache)
+    for idx, pkg in enumerate(cache):
+        # Print progress
+        if idx % 200 == 0: progress.progress(100*idx/count)
+
         document = xapian.Document()
 
         # The document data is the package name
@@ -109,6 +127,7 @@ def buildIndex(pathname, addons):
     # FIXME: find out if we need transactions
     #db.commit_transaction();
     db.flush()
+    progress.end()
 
 def writeDoc(pathname, addons):
     """
@@ -180,6 +199,8 @@ def writeDoc(pathname, addons):
 # Main program body
 #
 
+# TODO: Commandline parser, quiet mode for crontab
+
 # Create the database directory if missing
 if not os.path.isdir(XAPIANDBPATH):
     os.mkdir(XAPIANDBPATH)
@@ -220,8 +241,7 @@ if ds_timestamp <= cur_timestamp:
     sys.exit(0)
 
 # Tell the addons to do the long initialisation bits
-# TODO: implement a progress status report
-progress = None
+progress = Progress()
 for addon in addons:
     addon.init(progress)
 
@@ -234,7 +254,7 @@ for idx in itertools.count(1):
     tmpidxfname = "index.%d" % idx
     dbdir = XAPIANDBPATH + "/" + tmpidxfname
     if not os.path.exists(dbdir): break;
-buildIndex(dbdir, addons)
+buildIndex(dbdir, addons, progress)
 
 # Update the 'index' symlink to point at the new index
 try:
