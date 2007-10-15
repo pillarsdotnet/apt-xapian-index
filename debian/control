@@ -4,8 +4,8 @@ Priority: optional
 Maintainer: Enrico Zini <enrico@debian.org>
 Build-Depends-Indep: debhelper (>= 4.0.0), cdbs
 Standards-Version: 3.7.2.2
-X-Vcs-Svn: svn://svn.debian.org/collab-maint/deb-maint/apt-xapian-index/trunk/
-Vcs-Browser: http://svn.debian.org/wsvn/collab-maint/deb-maint/apt-xapian-index/trunk/
+XS-Vcs-Svn: svn://svn.debian.org/collab-maint/deb-maint/apt-xapian-index/trunk/
+XS-Vcs-Browser: http://svn.debian.org/wsvn/collab-maint/deb-maint/apt-xapian-index/trunk/
 
 Package: apt-xapian-index
 Architecture: all
