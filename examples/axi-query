@@ -1,0 +1,84 @@
+#!/usr/bin/python
+
+import os, sys
+import xapian
+
+# Setup configuration
+XAPIANDBPATH = os.environ.get("AXI_DB_PATH", "/var/lib/apt-xapian-index")
+XAPIANDB = XAPIANDBPATH + "/index"
+XAPIANDBVALUES = XAPIANDBPATH + "/values"
+
+#
+# Function definitions
+#
+
+def readValueDB(pathname):
+    """
+    Read the "/etc/services"-style database of value indices
+    """
+    try:
+        rmcomments = re.compile("\s*(#.*)?$")
+        splitter = re.compile("\s+")
+        values = {}
+        for idx, line in enumerate(open(pathname)):
+            # Remove comments and trailing spaces
+            line = rmcomments.sub("", line)
+            # Skip empty lines
+            if len(line) == 0: continue
+            # Split the line
+            fields = splitter.split(line)
+            if len(fields) < 2:
+                print >>sys.stderr, "Ignoring line %s:%d: only 1 value found when I need at least the value name and number" % (pathname, idx+1)
+                continue
+            # Parse the number
+            try:
+                number = int(fields[1])
+            except ValueError:
+                print >>sys.stderr, "Ignoring line %s:%d: the second column (\"%s\") must be a number" % (pathname, idx+1, fields[1])
+                continue
+            values[fields[0]] = number
+            for alias in fields[2:]:
+                values[alias] = number
+    except OSError, e:
+        # If we can't read the database, fallback to defaults
+        print >>sys.stderr, "Cannot read %s: %s.  Using a minimal default configuration" % (pathname, e)
+        values = dict(
+            installedsize = 1,
+            packagesize = 2
+        )
+    return values
+
+# Access the Xapian index
+db = xapian.Database(XAPIANDB)
+
+stemmer = xapian.Stem("english")
+
+# Build the query
+terms = []
+for word in sys.argv[1:]:
+    if word.islower() and word.find("::") != -1:
+        # If it's lowercase and contains, :: it's a tag
+        # TODO: lookup in debtags' vocabulary instead
+        terms.append("XT"+word)
+    else:
+        # Else we make a term
+        word = word.lower()
+        terms.append(word)
+        stem = stemmer(word)
+        # If it has stemming, add that to the query, too
+        if stem != word:
+            terms.append("Z"+stem)
+query = xapian.Query(xapian.Query.OP_OR, terms)
+
+# Perform the query
+enquire = xapian.Enquire(db)
+enquire.set_query(query)
+
+# Display the results.
+matches = enquire.get_mset(0, 20)
+print "%i results found." % matches.get_matches_estimated()
+print "Results 1-%i:" % matches.size()
+for m in matches:
+    print "%i: %i%% [%s]" % (m[xapian.MSET_RANK] + 1, m[xapian.MSET_PERCENT], m[xapian.MSET_DOCUMENT].get_data())
+
+sys.exit(0)
