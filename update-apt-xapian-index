@@ -10,10 +10,10 @@ import os, os.path, sys, re, imp, glob, xapian, textwrap, shutil, fcntl, errno, 
 
 # Setup configuration
 PLUGINDIR = os.environ.get("AXI_PLUGIN_DIR", "/usr/share/apt-xapian-index/plugins")
-VALUESCONF = os.environ.get("AXI_VALUES_CONF", "/etc/apt/xapian-index-values.conf")
 XAPIANDBPATH = os.environ.get("AXI_DB_PATH", "/var/lib/apt-xapian-index")
 XAPIANDBSTAMP = XAPIANDBPATH + "/update-timestamp"
 XAPIANDBLOCK = XAPIANDBPATH + "/update-lock"
+XAPIANDBVALUES = XAPIANDBPATH + "/values"
 XAPIANDBDOC = XAPIANDBPATH + "/README"
 
 class Progress:
@@ -84,42 +84,42 @@ class Addon:
 # Function definitions
 #
 
-def readValueDB(pathname, progress):
-    """
-    Read the "/etc/services"-style database of value indices
-    """
-    progress.verbose("Reading %s." % pathname)
-    try:
-        rmcomments = re.compile("\s*(#.*)?$")
-        splitter = re.compile("\s+")
-        values = {}
-        for idx, line in enumerate(open(pathname)):
-            # Remove comments and trailing spaces
-            line = rmcomments.sub("", line)
-            # Skip empty lines
-            if len(line) == 0: continue
-            # Split the line
-            fields = splitter.split(line)
-            if len(fields) < 2:
-                progress.warning("Ignoring line %s:%d: only 1 value found when I need at least the value name and number" % (pathname, idx+1))
-                continue
-            # Parse the number
-            try:
-                number = int(fields[1])
-            except ValueError:
-                progress.warning("Ignoring line %s:%d: the second column (\"%s\") must be a number" % (pathname, idx+1, fields[1]))
-                continue
-            values[fields[0]] = number
-            for alias in fields[2:]:
-                values[alias] = number
-    except OSError, e:
-        # If we can't read the database, fallback to defaults
-        progress.notice("Cannot read %s: %s.  Using a minimal default configuration" % (pathname, e))
-        values = dict(
-            installedsize = 1,
-            packagesize = 2
-        )
-    return values
+#def readValueDB(pathname, progress):
+#    """
+#    Read the "/etc/services"-style database of value indices
+#    """
+#    progress.verbose("Reading %s." % pathname)
+#    try:
+#        rmcomments = re.compile("\s*(#.*)?$")
+#        splitter = re.compile("\s+")
+#        values = {}
+#        for idx, line in enumerate(open(pathname)):
+#            # Remove comments and trailing spaces
+#            line = rmcomments.sub("", line)
+#            # Skip empty lines
+#            if len(line) == 0: continue
+#            # Split the line
+#            fields = splitter.split(line)
+#            if len(fields) < 2:
+#                progress.warning("Ignoring line %s:%d: only 1 value found when I need at least the value name and number" % (pathname, idx+1))
+#                continue
+#            # Parse the number
+#            try:
+#                number = int(fields[1])
+#            except ValueError:
+#                progress.warning("Ignoring line %s:%d: the second column (\"%s\") must be a number" % (pathname, idx+1, fields[1]))
+#                continue
+#            values[fields[0]] = number
+#            for alias in fields[2:]:
+#                values[alias] = number
+#    except OSError, e:
+#        # If we can't read the database, fallback to defaults
+#        progress.notice("Cannot read %s: %s.  Using a minimal default configuration" % (pathname, e))
+#        values = dict(
+#            installedsize = 1,
+#            packagesize = 2
+#        )
+#    return values
 
 def readPlugins(plugindir, progress):
     """
@@ -171,6 +171,35 @@ def buildIndex(pathname, addons, progress):
     db.flush()
     progress.end()
 
+def writeValues(pathname, values, values_desc, progress):
+    """
+    Write the value information on the given file
+    """
+    progress.verbose("Writing value information to %s." % pathname)
+    out = open(pathname+".tmp", "w")
+
+    print >>out, textwrap.dedent("""
+    # This file contains the mapping between names of numeric values indexed in the
+    # APT Xapian index and their index
+    #
+    # Xapian allows to index numeric values as well as keywords and to use them for
+    # all sorts of useful querying tricks.  However, every numeric value needs to
+    # have a unique index, and this configuration file is needed to record which
+    # indices are allocated and to provide a mnemonic name for them.
+    #
+    # The format is exactly like /etc/services with name, number and optional
+    # aliases, with the difference that the second column does not use the
+    # "/protocol" part, which would be meaningless here.
+    """).lstrip()
+
+    for name, idx in sorted(values.iteritems(), key=lambda x: x[1]):
+        desc = values_desc[name]
+        print >>out, "%s\t%d\t# %s" % (name, idx, desc)
+
+    out.close()
+    # Atomic update of the documentation
+    os.rename(pathname+".tmp", pathname)
+
 def writeDoc(pathname, addons, progress):
     """
     Write the documentation in the given file
@@ -208,7 +237,7 @@ def writeDoc(pathname, addons, progress):
     numeric values is found in ``%s``.
 
     The data sources used for indexing are:
-    """).lstrip() % (XAPIANDBPATH, VALUESCONF)
+    """).lstrip() % (XAPIANDBPATH, XAPIANDBVALUES)
 
     for d in docinfo:
         print >>out, " * %s: %s" % (d['name'], d['shortDesc'])
@@ -298,7 +327,7 @@ except IOError, e:
         sys.exit(1)
 
 # Read values database
-values = readValueDB(VALUESCONF, progress)
+#values = readValueDB(VALUESCONF, progress)
 
 # Read the addons, in sorted order
 addons = readPlugins(PLUGINDIR, progress)
@@ -329,6 +358,17 @@ if ds_timestamp <= cur_timestamp:
     else:
         progress.notice("The index %s is up to date" % XAPIANDBPATH)
         sys.exit(0)
+
+# Build the value database
+progress.verbose("Aggregating value information.")
+values = dict()
+values_seq = 1
+values_desc = dict()
+for addon in addons:
+    for v in addon.info.get("values", []):
+        values[v['name']] = values_seq
+        values_seq += 1
+        values_desc[v['name']] = v['desc']
 
 # Tell the addons to do the long initialisation bits
 progress.verbose("Initializing plugins.")
@@ -373,6 +413,7 @@ if not os.path.exists(XAPIANDBSTAMP):
     open(XAPIANDBSTAMP, "w").close()
 os.utime(XAPIANDBSTAMP, (ds_timestamp, ds_timestamp))
 
+writeValues(XAPIANDBVALUES, values, values_desc, progress)
 writeDoc(XAPIANDBDOC, addons, progress)
 
 sys.exit(0)

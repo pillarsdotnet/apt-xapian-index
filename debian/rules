@@ -11,10 +11,6 @@ install/apt-xapian-index::
 	# Install the plugins
 	install -o root -g root -m 755 -d debian/$(cdbs_curpkg)/usr/share/apt-xapian-index/plugins
 	install -o root -g root -m 644 plugins/*.py debian/$(cdbs_curpkg)/usr/share/apt-xapian-index/plugins/
-	# Install the config files
-	install -o root -g root -m 755 -d debian/$(cdbs_curpkg)/etc/apt
-	install -o root -g root -m 644 xapian-index-values.conf debian/$(cdbs_curpkg)/etc/apt/
-
 
 clean::
 	rm -f update-apt-xapian-index.8
