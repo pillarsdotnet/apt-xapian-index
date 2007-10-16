@@ -21,7 +21,29 @@
 #
 
 from aptxapianindex import *
-import os, sys
+from optparse import OptionParser
+import sys
+
+VERSION="0.1"
+
+class Parser(OptionParser):
+    def __init__(self, *args, **kwargs):
+        OptionParser.__init__(self, *args, **kwargs)
+
+    def error(self, msg):
+        sys.stderr.write("%s: error: %s\n\n" % (self.get_prog_name(), msg))
+        self.print_help(sys.stderr)
+        sys.exit(2)
+
+parser = Parser(usage="usage: %prog [options]",
+                version="%prog "+ VERSION,
+                description="Query the Apt Xapian index.  Command line arguments can be keywords or Debtags tags")
+parser.add_option("-s", "--sort", help="sort by the given value, as listed in %s" % XAPIANDBVALUES)
+
+(options, args) = parser.parse_args()
+
+
+import os
 import xapian
 import warnings
 # Yes, apt, thanks, I know, the api isn't stable, thank you so very much
@@ -36,7 +58,7 @@ db = xapian.Database(XAPIANDB)
 # Build the query
 stemmer = xapian.Stem("english")
 terms = []
-for word in sys.argv[1:]:
+for word in args:
     if word.islower() and word.find("::") != -1:
         # If it's lowercase and contains, :: it's a tag
         # TODO: lookup in debtags' vocabulary instead
@@ -54,6 +76,22 @@ query = xapian.Query(xapian.Query.OP_OR, terms)
 # Perform the query
 enquire = xapian.Enquire(db)
 enquire.set_query(query)
+if options.sort:
+    values = readValueDB(XAPIANDBVALUES)
+
+    # If we don't sort by relevance, we need to specify a cutoff in order to
+    # remove poor results from the output
+    #
+    # Note: ept-cache implements an adaptive cutoff as follows:
+    # 1. Retrieve only one result, with default sorting.  Read its relevance as
+    #    the maximum relevance.
+    # 2. Set the cutoff as some percentage of the maximum relevance
+    # 3. Set sort by the wanted value
+    # 4. Perform the query
+    enquire.set_cutoff(60)
+
+    # Sort by the requested value
+    enquire.set_sort_by_value(values[options.sort])
 
 # Display the results.
 cache = apt.Cache()
