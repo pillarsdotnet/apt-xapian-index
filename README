@@ -49,3 +49,9 @@ Packages with Xapian bindings that can be uses for querying the database:
 To do:
  - Example queries
  - Example scripts
+ - Document libept transition
+
+ - Libept transition
+ - Move the debtags plugin in the debtags package
+ - Popcon data source
+ - Iterating data source
