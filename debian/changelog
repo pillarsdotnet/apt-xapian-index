@@ -1,4 +1,4 @@
-apt-xapian-index (0.1) unstable; urgency=low
+apt-xapian-index (0.1) experimental; urgency=low
 
   * Initial release.
 
