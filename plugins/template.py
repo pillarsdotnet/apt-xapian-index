@@ -1,22 +1,32 @@
 class Template:
-    def timestamp(self):
+    def info(self):
         """
-        Report the last modified timestamp of this data source.
+        Return general information about the plugin.
 
-        This will be used to see if we need to update the database or not.
+        The information returned is a dict with various keywords:
+         
+         timestamp (required)
+           the last modified timestamp of this data source.  This will be used
+           to see if we need to update the database or not.  A timestamp of 0
+           means that this data source is either missing or always up to date.
+         values (optional)
+           an array of dicts { name: name, desc: description }, one for every
+           numeric value indexed by this data source.
 
         Note that this method can be called before init.  The idea is that, if
-        this plugin is not needed, then the long initialisation can just be
-        skipped.
-
-        A return value of 0 means that this data source is either missing or
-        always up to date.
+        the timestamp shows that this plugin is currently not needed, then the
+        long initialisation can just be skipped.
         """
-        return 0
+        return dict(timestamp = 0, values = [])
 
-    def init(self, progress):
+    def init(self, info, progress):
         """
         If needed, perform long initialisation tasks here.
+
+        info is a dictionary with useful information.  Currently it contains
+        the following values:
+
+          "values": a dict mapping index mnemonics to index numbers
 
         The progress indicator can be used to report progress.
         """
@@ -52,14 +62,8 @@ class Template:
         """
         pass
 
-def init(info):
+def init():
     """
     Create and return the plugin object.
-
-    info is a dictionary with useful information.
-
-    Currently it contains the following values:
-
-    "values": a dict mapping index mnemonics to index numbers
     """
     return Template()

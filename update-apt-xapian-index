@@ -71,6 +71,15 @@ class SilentProgress:
     def error(self, *args):
         print >>sys.stderr, " ".join(args)
 
+class Addon:
+    def __init__(self, file):
+        self.name = os.path.basename(file)
+        self.name = os.path.splitext(self.name)[0]
+        self.module = imp.load_source(self.name, file)
+        self.obj = self.module.init()
+        self.filename = os.path.basename(file)
+        self.info = self.obj.info()
+
 #
 # Function definitions
 #
@@ -122,15 +131,7 @@ def readPlugins(plugindir, progress):
         # Skip non-files and hidden files
         if not os.path.isfile(file) or file[0] == '.':
             continue;
-        name = os.path.basename(file)
-        name = os.path.splitext(name)[0]
-        module = imp.load_source(name, file)
-        addon = module.init(dict(
-            values = values
-        ))
-        addon.name = name
-        addon.filename = os.path.basename(file)
-        addons.append(addon)
+        addons.append(Addon(file))
     return addons
 
 def buildIndex(pathname, addons, progress):
@@ -162,7 +163,7 @@ def buildIndex(pathname, addons, progress):
 
         # Have all the various plugins index their things
         for addon in addons:
-            addon.index(document, pkg)
+            addon.obj.index(document, pkg)
 
         # Add the document to the index
         db.add_document(document)
@@ -179,7 +180,7 @@ def writeDoc(pathname, addons, progress):
     docinfo = []
     for addon in addons:
         try:
-            doc = addon.doc()
+            doc = addon.obj.doc()
             if doc != None:
                 docinfo.append(dict(
                     name = doc['name'],
@@ -308,7 +309,7 @@ if len(addons) == 0:
     sys.exit(1)
 
 # Get the most recent modification timestamp of the data sources
-ds_timestamp = max([x.timestamp() for x in addons])
+ds_timestamp = max([x.info['timestamp'] for x in addons])
 
 # Get the timestamp of the last database update
 try:
@@ -332,7 +333,7 @@ if ds_timestamp <= cur_timestamp:
 # Tell the addons to do the long initialisation bits
 progress.verbose("Initializing plugins.")
 for addon in addons:
-    addon.init(progress)
+    addon.obj.init(dict(values = values), progress)
 
 # Create a new Xapian index with the content provided by the addons
 # Xapian takes care of preventing concurrent updates and removing the old
