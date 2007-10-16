@@ -2,14 +2,14 @@ Source: apt-xapian-index
 Section: admin
 Priority: optional
 Maintainer: Enrico Zini <enrico@debian.org>
-Build-Depends-Indep: debhelper (>= 4.0.0), cdbs
+Build-Depends-Indep: debhelper (>= 4.0.0), cdbs, help2man
 Standards-Version: 3.7.2.2
 XS-Vcs-Svn: svn://svn.debian.org/collab-maint/deb-maint/apt-xapian-index/trunk/
 XS-Vcs-Browser: http://svn.debian.org/wsvn/collab-maint/deb-maint/apt-xapian-index/trunk/
 
 Package: apt-xapian-index
 Architecture: all
-Depends: python-xapian
+Depends: python-xapian, python-apt, python-debian
 Description: Maintenance tools for a Xapian index of Debian package information
  This package provides update-apt-xapian-index, a tool to maintan a 
  Xapian index of Debian package information in /var/lib/apt-xapian-index.
