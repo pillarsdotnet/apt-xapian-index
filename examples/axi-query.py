@@ -1,5 +1,6 @@
 #!/usr/bin/python
 
+from aptxapianindex import *
 import os, sys
 import xapian
 import warnings
@@ -8,11 +9,6 @@ import warnings
 warnings.filterwarnings("ignore","apt API not stable yet")
 import apt
 warnings.resetwarnings()
-
-# Setup configuration
-XAPIANDBPATH = os.environ.get("AXI_DB_PATH", "/var/lib/apt-xapian-index")
-XAPIANDB = XAPIANDBPATH + "/index"
-XAPIANDBVALUES = XAPIANDBPATH + "/values"
 
 # Access the Xapian index
 db = xapian.Database(XAPIANDB)

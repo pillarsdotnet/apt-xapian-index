@@ -1,0 +1,48 @@
+import os
+
+# Setup configuration
+XAPIANDBPATH = os.environ.get("AXI_DB_PATH", "/var/lib/apt-xapian-index")
+XAPIANDB = XAPIANDBPATH + "/index"
+XAPIANDBVALUES = XAPIANDBPATH + "/values"
+
+
+#
+# Function definitions
+#
+
+def readValueDB(pathname):
+    """
+    Read the "/etc/services"-style database of value indices
+    """
+    try:
+        rmcomments = re.compile("\s*(#.*)?$")
+        splitter = re.compile("\s+")
+        values = {}
+        for idx, line in enumerate(open(pathname)):
+            # Remove comments and trailing spaces
+            line = rmcomments.sub("", line)
+            # Skip empty lines
+            if len(line) == 0: continue
+            # Split the line
+            fields = splitter.split(line)
+            if len(fields) < 2:
+                print >>sys.stderr, "Ignoring line %s:%d: only 1 value found when I need at least the value name and number" % (pathname, idx+1)
+                continue
+            # Parse the number
+            try:
+                number = int(fields[1])
+            except ValueError:
+                print >>sys.stderr, "Ignoring line %s:%d: the second column (\"%s\") must be a number" % (pathname, idx+1, fields[1])
+                continue
+            values[fields[0]] = number
+            for alias in fields[2:]:
+                values[alias] = number
+    except OSError, e:
+        # If we can't read the database, fallback to defaults
+        print >>sys.stderr, "Cannot read %s: %s.  Using a minimal default configuration" % (pathname, e)
+        values = dict(
+            installedsize = 1,
+            packagesize = 2
+        )
+    return values
+
