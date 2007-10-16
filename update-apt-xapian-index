@@ -1,5 +1,26 @@
 #!/usr/bin/python
 
+#
+# update-apt-xapian-index - Maintain a system-wide Xapian index of Debian
+#                           package information
+#
+# Copyright (C) 2007  Enrico Zini <enrico@debian.org>
+#
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 2 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program; if not, write to the Free Software
+# Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+#
+
 import os
 
 # Setup configuration
@@ -77,43 +98,6 @@ class Addon:
 #
 # Function definitions
 #
-
-#def readValueDB(pathname, progress):
-#    """
-#    Read the "/etc/services"-style database of value indices
-#    """
-#    progress.verbose("Reading %s." % pathname)
-#    try:
-#        rmcomments = re.compile("\s*(#.*)?$")
-#        splitter = re.compile("\s+")
-#        values = {}
-#        for idx, line in enumerate(open(pathname)):
-#            # Remove comments and trailing spaces
-#            line = rmcomments.sub("", line)
-#            # Skip empty lines
-#            if len(line) == 0: continue
-#            # Split the line
-#            fields = splitter.split(line)
-#            if len(fields) < 2:
-#                progress.warning("Ignoring line %s:%d: only 1 value found when I need at least the value name and number" % (pathname, idx+1))
-#                continue
-#            # Parse the number
-#            try:
-#                number = int(fields[1])
-#            except ValueError:
-#                progress.warning("Ignoring line %s:%d: the second column (\"%s\") must be a number" % (pathname, idx+1, fields[1]))
-#                continue
-#            values[fields[0]] = number
-#            for alias in fields[2:]:
-#                values[alias] = number
-#    except OSError, e:
-#        # If we can't read the database, fallback to defaults
-#        progress.notice("Cannot read %s: %s.  Using a minimal default configuration" % (pathname, e))
-#        values = dict(
-#            installedsize = 1,
-#            packagesize = 2
-#        )
-#    return values
 
 def readPlugins(plugindir, progress):
     """
