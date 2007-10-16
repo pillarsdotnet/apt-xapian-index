@@ -47,7 +47,5 @@ Packages with Xapian bindings that can be uses for querying the database:
 
 
 To do:
- - Autogenerate the value index configuration file in /var/lib/a-x-i/values
- - Don't install and remove xapian-index-values.conf
  - Example queries
  - Example scripts
