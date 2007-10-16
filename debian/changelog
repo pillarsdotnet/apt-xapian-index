@@ -1,5 +1,7 @@
 apt-xapian-index (0.1) experimental; urgency=low
 
   * Initial release.
+  * This package will replace ept-cache reindex for the task of maintaining a
+    system-wide index of Debian package metadata.
 
- -- Enrico Zini <enrico@debian.org>  Mon, 15 Oct 2007 14:09:31 +0100
+ -- Enrico Zini <enrico@debian.org>  Tue, 16 Oct 2007 12:20:43 +0100
