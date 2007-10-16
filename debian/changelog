@@ -1,3 +1,9 @@
+apt-xapian-index (0.3) experimental; urgency=low
+
+  * Install the examples properly
+
+ -- Enrico Zini <enrico@debian.org>  Tue, 16 Oct 2007 22:47:04 +0100
+
 apt-xapian-index (0.2) experimental; urgency=low
 
   * Added license headers
