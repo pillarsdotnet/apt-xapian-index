@@ -96,4 +96,6 @@ def init():
     """
     Create and return the plugin object.
     """
+    if not os.path.exists(DEBTAGSDB):
+        return None
     return Debtags()
