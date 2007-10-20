@@ -65,5 +65,7 @@ class Template:
 def init():
     """
     Create and return the plugin object.
+
+    Return None here to disable this plugin.
     """
     return Template()

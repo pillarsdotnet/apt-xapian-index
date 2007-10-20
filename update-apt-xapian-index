@@ -90,10 +90,11 @@ class Addon:
     def __init__(self, file):
         self.name = os.path.basename(file)
         self.name = os.path.splitext(self.name)[0]
+        self.filename = os.path.basename(file)
         self.module = imp.load_source(self.name, file)
         self.obj = self.module.init()
-        self.filename = os.path.basename(file)
-        self.info = self.obj.info()
+        if self.obj:
+            self.info = self.obj.info()
 
 #
 # Function definitions
@@ -109,7 +110,9 @@ def readPlugins(plugindir, progress):
         # Skip non-files and hidden files
         if not os.path.isfile(file) or file[0] == '.':
             continue;
-        addons.append(Addon(file))
+        addon = Addon(file)
+        if addon:
+            addons.append(addon)
     return addons
 
 def buildIndex(pathname, addons, progress):
