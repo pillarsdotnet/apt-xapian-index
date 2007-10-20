@@ -9,7 +9,7 @@ XS-Vcs-Browser: http://svn.debian.org/wsvn/collab-maint/deb-maint/apt-xapian-ind
 
 Package: apt-xapian-index
 Architecture: all
-Depends: python-xapian, python-apt, python-debian
+Depends: python-xapian (>= 1.0.2), python-apt, python-debian
 Description: Maintenance tools for a Xapian index of Debian package information
  This package provides update-apt-xapian-index, a tool to maintan a 
  Xapian index of Debian package information in /var/lib/apt-xapian-index.
