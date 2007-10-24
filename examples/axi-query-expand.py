@@ -1,6 +1,6 @@
 #!/usr/bin/python
 
-# axi-query-tags - Look for Debtags tags by keyword
+# axi-query-expand - Query and show possible expansions
 #
 # Copyright (C) 2007  Enrico Zini <enrico@debian.org>
 #
@@ -36,6 +36,7 @@ class Parser(OptionParser):
 parser = Parser(usage="usage: %prog [options] keywords",
                 version="%prog "+ VERSION,
                 description="Find the Debtags tags corresponding to some keywords")
+parser.add_option("-t", "--type", help="package type, one of 'game', 'gui', 'cmdline' or 'editor'")
 
 (options, args) = parser.parse_args()
 
@@ -44,63 +45,58 @@ parser = Parser(usage="usage: %prog [options] keywords",
 # print commandline help
 import os
 import xapian
+from aptxapianindex import *
 
-# Setup configuration
-XAPIANDBPATH = os.environ.get("AXI_DB_PATH", "/var/lib/apt-xapian-index")
-XAPIANDB = XAPIANDBPATH + "/index"
 
 # Instantiate a xapian.Database object for read only access to the index
 db = xapian.Database(XAPIANDB)
 
-# Stemmer function to generate stemmed search keywords
-stemmer = xapian.Stem("english")
-
-# Build the terms that will go in the query (exactly as seen in axi-query-simple)
-terms = []
-for word in args:
-    if word.islower() and word.find("::") != -1:
-        # If it's lowercase and it contains '::', then we consider it a Debtags
-        # tag.  A better way could be to look up arguments in
-        # /var/lib/debtags/vocabulary
-        #
-        # According to /var/lib/apt-xapian-index/README, Debtags tags are
-        # indexed with the 'XT' prefix.
-        terms.append("XT"+word)
-    else:
-        # If it is not a Debtags tag, then we consider it a normal keyword.
-        word = word.lower()
-        terms.append(word)
-        # If the word has a stemmed version, add it to the query.
-        # /var/lib/apt-xapian-index/README tells us that stemmed terms have a
-        # 'Z' prefix.
-        stem = stemmer(word)
-        if stem != word:
-            terms.append("Z"+stem)
-
-# OR the terms together into a Xapian query (see comments in axi-query-simple)
+# Build the base query as seen in axi-query-simple.py
+terms = termsForSimpleQuery(args)
 query = xapian.Query(xapian.Query.OP_OR, terms)
+
+# Add the simple user filter, if requeste
+query = addSimpleFilterToQuery(query, options.type)
 
 # Perform the query
 enquire = xapian.Enquire(db)
 enquire.set_query(query)
 
-# Now, instead of showing the results of the query, we ask Xapian what are the
-# terms in the index that are most relevant to this search.
-# Normally, you would use the results to suggest the user possible ways for
-# refining the search.  I instead abuse this feature to see what are the tags
-# that are most related to the search results.
+# Retrieve the top 20 results
+matches = enquire.get_mset(0, 20)
+
+# Display the results
+show_mset(matches)
+
+# Now, we ask Xapian what are the terms in the index that are most relevant to
+# this search.  This can be used to suggest to the user the most useful ways of
+# refining the search.
 
 # Select the first 10 documents as the key ones to use to compute relevant
 # terms
 rset = xapian.RSet()
-for m in enquire.get_mset(0, 5):
-    # TODO: use adaptive quality threshold here
+for m in matches:
     rset.add_document(m[xapian.MSET_DID])
 
-# Xapian supports providing a filter object, to say that we are only interested
-# in some terms.
-# This one filters out all the keywords that are not tags, or that were in the
-# list of query terms.
+# This is the "Expansion set" for the search: the 10 most relevant terms
+eset = enquire.get_eset(10, rset)
+
+# Print it out.  Note that some terms have a prefix from the database: can we
+# filter them out?  Indeed: Xapian allow to give a filter to get_eset.
+# Read on...
+print
+print "Terms that could improve the search:",
+print ", ".join(["%s (%.2f%%)" % (res.term, res.weight) for res in eset])
+
+
+# You can also abuse this feature to show what are the tags that are most
+# related to the search results.  This allows you to turn a search based on
+# keywords to a search based on semantic attributes, which would be an
+# absolutely stunning feature in a GUI.
+
+# We can do it thanks to Xapian allowing to specify a filter for the output of
+# get_eset.  This filter filters out all the keywords that are not tags, or
+# that were in the list of query terms.
 class Filter(xapian.ExpandDecider):
     seen = set(terms)
     def __call__(self, term):
@@ -113,8 +109,9 @@ class Filter(xapian.ExpandDecider):
 # match the filter
 eset = enquire.get_eset(10, rset, Filter())
 
-# Print out the results
-for res in eset:
-    print "%.2f %s" % (res.weight, res.term[2:])
+# Print out the resulting tags
+print
+print "Tags that could improve the search:",
+print ", ".join(["%s (%.2f%%)" % (res.term[2:], res.weight) for res in eset])
 
 sys.exit(0)

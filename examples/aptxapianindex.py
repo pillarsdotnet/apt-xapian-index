@@ -7,10 +7,32 @@
 import os, re
 import xapian
 
+import warnings
+# Setup configuration
+# This tells python-apt that we've seen the warning about the API not being
+# stable yet, and we don't want to see every time we run the program
+warnings.filterwarnings("ignore","apt API not stable yet")
+import apt
+warnings.resetwarnings()
+
+
 # Setup configuration
 XAPIANDBPATH = os.environ.get("AXI_DB_PATH", "/var/lib/apt-xapian-index")
 XAPIANDB = XAPIANDBPATH + "/index"
 XAPIANDBVALUES = XAPIANDBPATH + "/values"
+
+# This is our little database of simple Debtags filters we provide: the name
+# entered by the user in "--type" maps to a piece of Xapian query
+filterdb = dict(
+    # We can do simple AND queries...
+    game = xapian.Query(xapian.Query.OP_AND, ('XTuse::gameplaying', 'XTrole::program')),
+    # Or we can do complicate binary expressions...
+    gui = xapian.Query(xapian.Query.OP_AND, xapian.Query('XTrole::program'),
+                xapian.Query(xapian.Query.OP_OR, 'XTinterface::x11', 'XTinterface::3d')),
+    cmdline = xapian.Query(xapian.Query.OP_AND, 'XTrole::program', 'XTinterface::commandline'),
+    editor = xapian.Query(xapian.Query.OP_AND, 'XTrole::program', 'XTuse::editing')
+    # Feel free to invent more
+)
 
 def termsForSimpleQuery(keywords):
     """
@@ -42,9 +64,40 @@ def termsForSimpleQuery(keywords):
                 terms.append("Z"+stem)
     return terms
 
-#
-# Function definitions
-#
+def addSimpleFilterToQuery(query, filtername):
+    """
+    If filtername is not None, lookup the simple filter database for the name
+    and add its filter to the query.  Returns the enhanced query.
+    """
+    # See if the user wants to use one of the result filters
+    if filtername:
+        if filtername in filterdb:
+            # If a filter was requested, AND it with the query
+            return xapian.Query(xapian.Query.OP_AND, filterdb[options.type], query)
+        else:
+            raise RuntimeError("Invalid filter type.  Try one of " + ", ".join(sorted(filterdb.keys())))
+    else:
+        return query
+
+def show_mset(mset):
+    """
+    Show a Xapian result mset as a list of packages and their short descriptions
+    """
+    # Display the top 20 results, sorted by how well they match
+    cache = apt.Cache()
+    print "%i results found." % mset.get_matches_estimated()
+    print "Results 1-%i:" % mset.size()
+    for m in mset:
+        # /var/lib/apt-xapian-index/README tells us that the Xapian document data
+        # is the package name.
+        name = m[xapian.MSET_DOCUMENT].get_data()
+
+        # Get the package record out of the Apt cache, so we can retrieve the short
+        # description
+        pkg = cache[name]
+
+        # Print the match, together with the short description
+        print "%i%% %s - %s" % (m[xapian.MSET_PERCENT], name, pkg.summary)
 
 def readValueDB(pathname):
     """

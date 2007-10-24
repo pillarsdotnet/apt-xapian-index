@@ -1,6 +1,7 @@
 #!/usr/bin/python
 
-# axi-query-simple - apt-cache search replacement using apt-xapian-index
+# axi-query-pkgtype - Like axi-query-simple.py, but with a simple
+#                     result filter
 #
 # Copyright (C) 2007  Enrico Zini <enrico@debian.org>
 #
