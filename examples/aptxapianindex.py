@@ -73,7 +73,7 @@ def addSimpleFilterToQuery(query, filtername):
     if filtername:
         if filtername in filterdb:
             # If a filter was requested, AND it with the query
-            return xapian.Query(xapian.Query.OP_AND, filterdb[options.type], query)
+            return xapian.Query(xapian.Query.OP_AND, filterdb[filtername], query)
         else:
             raise RuntimeError("Invalid filter type.  Try one of " + ", ".join(sorted(filterdb.keys())))
     else:
