@@ -5,12 +5,42 @@
 # http://sam.zoy.org/wtfpl/COPYING for more details.
 
 import os, re
+import xapian
 
 # Setup configuration
 XAPIANDBPATH = os.environ.get("AXI_DB_PATH", "/var/lib/apt-xapian-index")
 XAPIANDB = XAPIANDBPATH + "/index"
 XAPIANDBVALUES = XAPIANDBPATH + "/values"
 
+def termsForSimpleQuery(keywords):
+    """
+    Given a list of user-supplied keywords, build the list of terms that will
+    go in a simple Xapian query.
+
+    If a term is lowercase and contains '::', then it's considered to be a
+    Debtags tag.
+    """
+    stemmer = xapian.Stem("english")
+    terms = []
+    for word in keywords:
+        if word.islower() and word.find("::") != -1:
+            # FIXME: A better way could be to look up arguments in
+            # /var/lib/debtags/vocabulary
+            #
+            # According to /var/lib/apt-xapian-index/README, Debtags tags are
+            # indexed with the 'XT' prefix.
+            terms.append("XT"+word)
+        else:
+            # If it is not a Debtags tag, then we consider it a normal keyword.
+            word = word.lower()
+            terms.append(word)
+            # If the word has a stemmed version, add it to the query.
+            # /var/lib/apt-xapian-index/README tells us that stemmed terms have a
+            # 'Z' prefix.
+            stem = stemmer(word)
+            if stem != word:
+                terms.append("Z"+stem)
+    return terms
 
 #
 # Function definitions

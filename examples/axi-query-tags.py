@@ -55,30 +55,8 @@ db = xapian.Database(XAPIANDB)
 # Stemmer function to generate stemmed search keywords
 stemmer = xapian.Stem("english")
 
-# Build the terms that will go in the query (exactly as seen in axi-query-simple)
-terms = []
-for word in args:
-    if word.islower() and word.find("::") != -1:
-        # If it's lowercase and it contains '::', then we consider it a Debtags
-        # tag.  A better way could be to look up arguments in
-        # /var/lib/debtags/vocabulary
-        #
-        # According to /var/lib/apt-xapian-index/README, Debtags tags are
-        # indexed with the 'XT' prefix.
-        terms.append("XT"+word)
-    else:
-        # If it is not a Debtags tag, then we consider it a normal keyword.
-        word = word.lower()
-        terms.append(word)
-        # If the word has a stemmed version, add it to the query.
-        # /var/lib/apt-xapian-index/README tells us that stemmed terms have a
-        # 'Z' prefix.
-        stem = stemmer(word)
-        if stem != word:
-            terms.append("Z"+stem)
-
-# OR the terms together into a Xapian query (see comments in axi-query-simple)
-query = xapian.Query(xapian.Query.OP_OR, terms)
+# Build the base query
+query = xapian.Query(xapian.Query.OP_OR, termsForSimpleQuery(args))
 
 # Perform the query
 enquire = xapian.Enquire(db)
