@@ -52,8 +52,7 @@ from aptxapianindex import *
 db = xapian.Database(XAPIANDB)
 
 # Build the base query as seen in axi-query-simple.py
-terms = termsForSimpleQuery(args)
-query = xapian.Query(xapian.Query.OP_OR, terms)
+query = xapian.Query(xapian.Query.OP_OR, termsForSimpleQuery(args))
 
 # Add the simple user filter, if requeste
 query = addSimpleFilterToQuery(query, options.type)
@@ -98,12 +97,11 @@ print ", ".join(["%s (%.2f%%)" % (res.term, res.weight) for res in eset])
 # get_eset.  This filter filters out all the keywords that are not tags, or
 # that were in the list of query terms.
 class Filter(xapian.ExpandDecider):
-    seen = set(terms)
     def __call__(self, term):
         """
         Return true if we want the term, else false
         """
-        return term[:2] == "XT" and term not in self.seen
+        return term[:2] == "XT"
 
 # This is the "Expansion set" for the search: the 10 most relevant terms that
 # match the filter
