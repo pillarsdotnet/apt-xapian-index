@@ -44,16 +44,11 @@ parser = Parser(usage="usage: %prog [options] keywords",
 # print commandline help
 import os
 import xapian
+from aptxapianindex import *
 
-# Setup configuration
-XAPIANDBPATH = os.environ.get("AXI_DB_PATH", "/var/lib/apt-xapian-index")
-XAPIANDB = XAPIANDBPATH + "/index"
 
 # Instantiate a xapian.Database object for read only access to the index
 db = xapian.Database(XAPIANDB)
-
-# Stemmer function to generate stemmed search keywords
-stemmer = xapian.Stem("english")
 
 # Build the base query
 query = xapian.Query(xapian.Query.OP_OR, termsForSimpleQuery(args))
@@ -80,12 +75,11 @@ for m in enquire.get_mset(0, 5):
 # This one filters out all the keywords that are not tags, or that were in the
 # list of query terms.
 class Filter(xapian.ExpandDecider):
-    seen = set(terms)
     def __call__(self, term):
         """
         Return true if we want the term, else false
         """
-        return term[:2] == "XT" and term not in self.seen
+        return term[:2] == "XT"
 
 # This is the "Expansion set" for the search: the 10 most relevant terms that
 # match the filter
