@@ -70,7 +70,7 @@ enquire.set_cutoff(int(topRelevance * 0.6))
 
 # Now we have a meaningful cutoff, so we can get a larger number of results:
 # thanks to the cutoff, approximate results will stop before starting to be
-# relly bad.
+# really bad.
 matches = enquire.get_mset(0, 200)
 
 # Display the results
