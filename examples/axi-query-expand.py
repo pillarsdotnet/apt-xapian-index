@@ -35,7 +35,7 @@ class Parser(OptionParser):
 
 parser = Parser(usage="usage: %prog [options] keywords",
                 version="%prog "+ VERSION,
-                description="Find the Debtags tags corresponding to some keywords")
+                description="Query the Apt Xapian index.  Command line arguments can be keywords or Debtags tags")
 parser.add_option("-t", "--type", help="package type, one of 'game', 'gui', 'cmdline' or 'editor'")
 
 (options, args) = parser.parse_args()
