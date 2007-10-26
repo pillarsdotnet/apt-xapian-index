@@ -63,10 +63,10 @@ enquire.set_query(query)
 
 # Retrieve the first result, and check its relevance
 matches = enquire.get_mset(0, 1)
-topRelevance = matches[0][xapian.MSET_PERCENT]
+topWeight = matches[0].weight
 
-# Tell Xapian that we only want results that are at least 60% as good as that
-enquire.set_cutoff(int(topRelevance * 0.6))
+# Tell Xapian that we only want results that are at least 70% as good as that
+enquire.set_cutoff(0, topWeight * 0.7)
 
 # Now we have a meaningful cutoff, so we can get a larger number of results:
 # thanks to the cutoff, approximate results will stop before starting to be
