@@ -71,7 +71,7 @@ enquire.set_cutoff(0, topWeight * 0.7)
 # Select the first 10 documents as the key ones to use to compute relevant
 # terms
 rset = xapian.RSet()
-for m in enquire.get_mset(0, 5):
+for m in enquire.get_mset(0, 10):
     rset.add_document(m[xapian.MSET_DID])
 
 # Xapian supports providing a filter object, to say that we are only interested
