@@ -108,8 +108,8 @@ class Results:
         # Convert the words into terms for the query
         terms = termsForSimpleQuery(args)
 
-        # Because of this, we all words that begin with the last one.
-        # We skip doing this, however, when the last term is too short
+        # Since the last word can be partially typed, we add all words that
+        # begin with the last one.
         terms.extend([x.term for x in db.allterms(args[-1])])
 
         # Build the query
