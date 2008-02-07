@@ -1,3 +1,9 @@
+apt-xapian-index (0.5) unstable; urgency=low
+
+  * Updated XS-Vcs* fields to the new location in git under collab-maint
+
+ -- Enrico Zini <enrico@debian.org>  Thu, 07 Feb 2008 11:11:19 +0000
+
 apt-xapian-index (0.4) unstable; urgency=low
 
   * Added versioned dependency on python-xapian.  Closes: #447382.
