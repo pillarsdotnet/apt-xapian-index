@@ -1,4 +1,4 @@
-apt-xapian-index (0.4) experimental; urgency=low
+apt-xapian-index (0.4) unstable; urgency=low
 
   * Added versioned dependency on python-xapian.  Closes: #447382.
   * Added examples from my blog posts
