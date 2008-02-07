@@ -1,6 +1,6 @@
 # Add debtags tags to the index
 
-import re, os, os.path
+import re, os, os.path, apt
 
 DEBTAGSDB = "/var/lib/debtags/package-tags"
 
@@ -88,12 +88,17 @@ class AptTags:
         document  is the document to update
         pkg       is the python-apt Package object for this package
         """
-        tagstring = pkg.candidateRecord['Tag']
+        rec = pkg.candidateRecord
+        if rec == None: return
+        try:
+            tagstring = rec['Tag']
+        except KeyError:
+            return
         def expandTags(mo):
             root = mo.group(1)
             ends = self.re_split.split(mo.group(2))
             return ", ".join([root + x for x in ends])
-        tagstring = self.re_expand.sub(expandtags, tagstring)
+        tagstring = self.re_expand.sub(expandTags, tagstring)
         for tag in self.re_split.split(tagstring):
             document.add_term("XT"+tag)
 
