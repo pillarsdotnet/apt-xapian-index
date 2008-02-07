@@ -1,6 +1,6 @@
 Repo:
-  svn://svn.debian.org/collab-maint/deb-maint/apt-xapian-index/trunk/
-  svn+ssh://svn.debian.org/svn/collab-maint/deb-maint/apt-xapian-index/trunk/
+  git://git.debian.org/git/collab-maint/apt-xapian-index.git
+  http://git.debian.org/?p=collab-maint/apt-xapian-index.git
 
 Idea:
  - Many data sources each maintain their own data, but provide a plugin to
