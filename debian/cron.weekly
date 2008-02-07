@@ -1,4 +1,6 @@
 #!/bin/sh
 
+CMD=/usr/sbin/update-apt-xapian-index
+
 # Rebuild the index
-update-apt-xapian-index --quiet
+test -x $CMD && $CMD --quiet
