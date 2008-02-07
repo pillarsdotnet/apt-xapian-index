@@ -111,7 +111,7 @@ def readPlugins(plugindir, progress):
         if not os.path.isfile(file) or file[0] == '.':
             continue;
         addon = Addon(file)
-        if addon:
+        if addon.obj != None:
             addons.append(addon)
     return addons
 
