@@ -1,2 +1,4 @@
 update-apt-xapian-index.8
 *.pyc
+debian/files
+debian/apt-xapian-index
