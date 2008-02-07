@@ -3,7 +3,7 @@ Section: admin
 Priority: optional
 Maintainer: Enrico Zini <enrico@debian.org>
 Build-Depends-Indep: debhelper (>= 5.0.0), cdbs, help2man, python
-Standards-Version: 3.7.2.2
+Standards-Version: 3.7.3.0
 XS-Vcs-Git: git://git.debian.org/git/collab-maint/apt-xapian-index.git
 XS-Vcs-Browser: http://git.debian.org/?p=collab-maint/apt-xapian-index.git
 
