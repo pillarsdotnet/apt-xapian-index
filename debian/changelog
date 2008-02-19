@@ -1,3 +1,10 @@
+apt-xapian-index (0.6) unstable; urgency=low
+
+  * Added --pkgfile option to index arbitrary Package files instead of the APT
+    cache.
+
+ -- Enrico Zini <enrico@debian.org>  Tue, 19 Feb 2008 11:19:08 +0000
+
 apt-xapian-index (0.5) unstable; urgency=low
 
   * Updated XS-Vcs* fields to the new location in git under collab-maint
