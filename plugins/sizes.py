@@ -81,6 +81,27 @@ class Sizes:
         if self.val_pkg_size != -1:
             document.add_value(self.val_pkg_size, xapian.sortable_serialise(pkgSize));
 
+    def indexDeb822(self, document, pkg):
+        """
+        Update the document with the information from this data source.
+
+        This is alternative to index, and it is used when indexing with package
+        data taken from a custom Packages file.
+
+        document  is the document to update
+        pkg       is the Deb822 object for this package
+        """
+        try:
+            instSize = int(pkg["Installed-Size"])
+            pkgSize = int(pkg["Size"])
+        except:
+            return
+
+        if self.val_inst_size != -1:
+            document.add_value(self.val_inst_size, xapian.sortable_serialise(instSize));
+        if self.val_pkg_size != -1:
+            document.add_value(self.val_pkg_size, xapian.sortable_serialise(pkgSize));
+
 def init():
     """
     Create and return the plugin object.

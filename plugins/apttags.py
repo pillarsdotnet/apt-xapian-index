@@ -81,6 +81,19 @@ class AptTags:
             """
         )
 
+    def _parse_and_index(self, tagstring, document):
+        """
+        Parse tagstring into tags, and index the tags
+        """
+        def expandTags(mo):
+            root = mo.group(1)
+            ends = self.re_split.split(mo.group(2))
+            return ", ".join([root + x for x in ends])
+        tagstring = self.re_expand.sub(expandTags, tagstring)
+        for tag in self.re_split.split(tagstring):
+            document.add_term("XT"+tag)
+        
+
     def index(self, document, pkg):
         """
         Update the document with the information from this data source.
@@ -91,16 +104,25 @@ class AptTags:
         rec = pkg.candidateRecord
         if rec == None: return
         try:
-            tagstring = rec['Tag']
+            self._parse_and_index(rec['Tag'], document)
         except KeyError:
             return
-        def expandTags(mo):
-            root = mo.group(1)
-            ends = self.re_split.split(mo.group(2))
-            return ", ".join([root + x for x in ends])
-        tagstring = self.re_expand.sub(expandTags, tagstring)
-        for tag in self.re_split.split(tagstring):
-            document.add_term("XT"+tag)
+
+    def indexDeb822(self, document, pkg):
+        """
+        Update the document with the information from this data source.
+
+        This is alternative to index, and it is used when indexing with package
+        data taken from a custom Packages file.
+
+        document  is the document to update
+        pkg       is the Deb822 object for this package
+        """
+        try:
+            self._parse_and_index(pkg['Tag'], document)
+        except KeyError:
+            return
+
 
 def init():
     """

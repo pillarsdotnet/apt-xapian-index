@@ -74,6 +74,22 @@ class Descriptions:
         self.indexer.index_text_without_positions(pkg.name)
         self.indexer.index_text_without_positions(pkg.rawDescription)
 
+    def indexDeb822(self, document, pkg):
+        """
+        Update the document with the information from this data source.
+
+        This is alternative to index, and it is used when indexing with package
+        data taken from a custom Packages file.
+
+        document  is the document to update
+        pkg       is the Deb822 object for this package
+        """
+        self.indexer.set_document(document)
+
+        # Index the record
+        self.indexer.index_text_without_positions(pkg["Package"])
+        self.indexer.index_text_without_positions(pkg["Description"])
+
 def init():
     """
     Create and return the plugin object.

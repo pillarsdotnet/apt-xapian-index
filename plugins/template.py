@@ -62,6 +62,20 @@ class Template:
         """
         pass
 
+    def indexDeb822(self, document, pkg):
+        """
+        Update the document with the information from this data source.
+
+        This is alternative to index, and it is used when indexing with package
+        data taken from a custom Packages file.
+
+        document  is the document to update
+        pkg       is the Deb822 object for this package
+        """
+        pass
+
+
+
 def init():
     """
     Create and return the plugin object.
