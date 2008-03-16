@@ -269,9 +269,9 @@ def writeDoc(pathname, addons, progress):
     ``X``): their meaning is documented below together with the rest of the data
     source documentation.
 
-    At the very least, at least one term with the package name and the XP
-    prefix will be present in every document in the database.  This allows to
-    quickly lookup a Xapian document by package name.
+    At the very least, at least the package name (with the ``XP`` prefix) will
+    be present in every document in the database.  This allows to quickly
+    lookup a Xapian document by package name.
 
     The user data associated to a Xapian document is the package name.
 
