@@ -1,3 +1,10 @@
+apt-xapian-index (0.7) unstable; urgency=low
+
+  * Remove *.pyc from the plugin directory on remove or purge.
+    Closes: #467193
+
+ -- Enrico Zini <enrico@debian.org>  Sun, 16 Mar 2008 11:21:07 +0000
+
 apt-xapian-index (0.6) unstable; urgency=low
 
   * Added --pkgfile option to index arbitrary Package files instead of the APT

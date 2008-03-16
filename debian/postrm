@@ -7,4 +7,8 @@ if [ "$1" = "purge" ]; then
 	rm -r /var/lib/apt-xapian-index
 fi
 
+if [ "$1" = "remove" -o "$1" = "purge" ]; then
+	rm -f /usr/share/apt-xapian-index/plugins/*.pyc
+fi
+
 #DEBHELPER#
