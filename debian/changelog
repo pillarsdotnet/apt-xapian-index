@@ -3,8 +3,9 @@ apt-xapian-index (0.7) unstable; urgency=low
   * Remove *.pyc from the plugin directory on remove or purge.
     Closes: #467193
   * Added plugin to index sections
+  * Added plugin to index translated descriptions
 
- -- Enrico Zini <enrico@debian.org>  Sun, 16 Mar 2008 11:51:13 +0000
+ -- Enrico Zini <enrico@debian.org>  Mon, 17 Mar 2008 13:02:42 +0000
 
 apt-xapian-index (0.6) unstable; urgency=low
 
