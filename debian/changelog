@@ -1,7 +1,7 @@
 apt-xapian-index (0.8) unstable; urgency=low
 
   * Fixed translations plugin to handle when there are no translations in the
-    system
+    system.  Closes: #471957
 
  -- Enrico Zini <enrico@debian.org>  Fri, 21 Mar 2008 19:22:09 +0800
 
