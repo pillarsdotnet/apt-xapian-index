@@ -133,4 +133,7 @@ def init():
     """
     Create and return the plugin object.
     """
+    files = [f for f in translationFiles().itervalues()]
+    if len(files) == 0:
+        return None
     return TranslatedDescriptions()
