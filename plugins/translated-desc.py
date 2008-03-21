@@ -60,7 +60,7 @@ class TranslatedDescriptions:
         long initialisation can just be skipped.
         """
         mtimes = [os.path.getmtime(f) for f in translationFiles().itervalues()]
-        if len(mtimes) == 0
+        if len(mtimes) == 0:
             maxts = 0
         else:
             maxts = max(mtimes)
