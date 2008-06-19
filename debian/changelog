@@ -1,3 +1,9 @@
+apt-xapian-index (0.9) unstable; urgency=low
+
+  * Remove the index on remove as well as on purge.
+
+ -- Enrico Zini <enrico@debian.org>  Thu, 19 Jun 2008 21:47:28 +0100
+
 apt-xapian-index (0.8) unstable; urgency=low
 
   * Fixed translations plugin to handle when there are no translations in the
