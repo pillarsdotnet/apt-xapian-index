@@ -1,8 +1,10 @@
 apt-xapian-index (0.9) unstable; urgency=low
 
   * Remove the index on remove as well as on purge.
+  * Properly unquote language names from translation files, and ignore
+    translation records with strange Description fields.  Closes: #472953
 
- -- Enrico Zini <enrico@debian.org>  Thu, 19 Jun 2008 21:47:28 +0100
+ -- Enrico Zini <enrico@debian.org>  Fri, 20 Jun 2008 09:49:48 +0100
 
 apt-xapian-index (0.8) unstable; urgency=low
 

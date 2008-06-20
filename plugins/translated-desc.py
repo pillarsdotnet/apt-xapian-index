@@ -1,7 +1,7 @@
 import apt
 import xapian
 import re
-import os, os.path
+import os, os.path, urllib
 from debian_bundle import deb822
 
 APTLISTDIR="/var/lib/apt/lists"
@@ -10,12 +10,10 @@ def translationFiles():
     # Look for files like: ftp.uk.debian.org_debian_dists_sid_main_i18n_Translation-it
     # And extract the language code at the end
     tfile = re.compile(r"_i18n_Translation-([^-]+)$")
-    res = dict()
     for f in os.listdir(APTLISTDIR):
         mo = tfile.search(f)
         if not mo: continue
-        res[mo.group(1)] = os.path.join(APTLISTDIR, f)
-    return res
+        yield urllib.unquote(mo.group(1)), os.path.join(APTLISTDIR, f)
 
 class Indexer:
     def __init__(self, lang, file):
@@ -33,7 +31,12 @@ class Indexer:
         self.descs = dict()
         desckey = "Description-"+self.lang
         for pkg in deb822.Deb822.iter_paragraphs(open(file)):
-            self.descs[pkg["Package"]] = pkg[desckey]
+            # I need this if because in some translation files, some packages
+            # have a different Description header.  For example, in the -de
+            # translations, I once found a Description-de.noguide: header
+            # instead of Description-de:
+            if desckey in pkg:
+                self.descs[pkg["Package"]] = pkg[desckey]
 
     def index(self, document):
         name = document.get_data()
@@ -59,11 +62,7 @@ class TranslatedDescriptions:
         the timestamp shows that this plugin is currently not needed, then the
         long initialisation can just be skipped.
         """
-        mtimes = [os.path.getmtime(f) for f in translationFiles().itervalues()]
-        if len(mtimes) == 0:
-            maxts = 0
-        else:
-            maxts = max(mtimes)
+        maxts = max([0] + [os.path.getmtime(f) for l, f in translationFiles()])
         return dict(timestamp = maxts)
 
     def init(self, info, progress):
@@ -79,8 +78,8 @@ class TranslatedDescriptions:
         """
 
         self.indexers = []
-        for lang, file in translationFiles().iteritems():
-            progress.begin("Reading %s translations" % lang)
+        for lang, file in translationFiles():
+            progress.begin("Reading %s translations from %s" % (lang, file))
             self.indexers.append(Indexer(lang, file))
             progress.end()
 
@@ -133,7 +132,7 @@ def init():
     """
     Create and return the plugin object.
     """
-    files = [f for f in translationFiles().itervalues()]
+    files = [f for l, f in translationFiles()]
     if len(files) == 0:
         return None
     return TranslatedDescriptions()
