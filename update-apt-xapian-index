@@ -127,7 +127,9 @@ def buildIndex(pathname, addons, progress):
     #db.begin_transaction(False)
 
     # Iterate all Debian packages
-    cache = apt.Cache()
+
+    # force apt to not write a pkgcache.bin
+    cache = apt.Cache(memonly=True)
     count = len(cache)
     for idx, pkg in enumerate(cache):
         # Print progress
@@ -164,7 +166,9 @@ def buildIndexDeb822(pathname, records, addons, progress):
     #db.begin_transaction(False)
 
     # Iterate all Debian packages
-    cache = apt.Cache()
+
+    # force apt to not write a pkgcache.bin
+    cache = apt.Cache(memonly=True)
     count = len(cache)
     for idx, pkg in enumerate(records):
         # Print progress
@@ -299,7 +303,7 @@ def writeDoc(pathname, addons, progress):
 from optparse import OptionParser
 import sys
 
-VERSION="0.9"
+VERSION="0.10"
 
 class Parser(OptionParser):
     def __init__(self, *args, **kwargs):

@@ -3,13 +3,13 @@ Section: admin
 Priority: optional
 Maintainer: Enrico Zini <enrico@debian.org>
 Build-Depends-Indep: debhelper (>= 5.0.0), cdbs, help2man, python
-Standards-Version: 3.7.3.0
+Standards-Version: 3.8.0.0
 Vcs-Git: git://git.debian.org/git/collab-maint/apt-xapian-index.git
 Vcs-Browser: http://git.debian.org/?p=collab-maint/apt-xapian-index.git
 
 Package: apt-xapian-index
 Architecture: all
-Depends: python-xapian (>= 1.0.2), python-apt, python-debian
+Depends: python-xapian (>= 1.0.2), python-apt (>= 0.7.6), python-debian
 Description: Maintenance tools for a Xapian index of Debian package information
  This package provides update-apt-xapian-index, a tool to maintan a 
  Xapian index of Debian package information in /var/lib/apt-xapian-index.

@@ -1,3 +1,9 @@
+apt-xapian-index (0.10) unstable; urgency=low
+
+  * Applied patch from Michael Vogt.  Closes: #487677.
+
+ -- Enrico Zini <enrico@debian.org>  Sun, 06 Jul 2008 16:58:20 +0200
+
 apt-xapian-index (0.9) unstable; urgency=low
 
   * Remove the index on remove as well as on purge.
