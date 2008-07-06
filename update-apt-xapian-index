@@ -303,7 +303,7 @@ def writeDoc(pathname, addons, progress):
 from optparse import OptionParser
 import sys
 
-VERSION="0.10"
+VERSION="0.11"
 
 class Parser(OptionParser):
     def __init__(self, *args, **kwargs):
