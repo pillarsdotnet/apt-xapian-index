@@ -117,7 +117,6 @@ def SimpleOrQuery(input_terms):
     try:
         topWeight = mset[0].weight
     except IndexError:
-        self.noresults("change your query")
         return [], []
     enquire.set_cutoff(0, topWeight * 0.7)
 
@@ -174,7 +173,7 @@ def SimpleOrQuery(input_terms):
     #		tagscores[tag] = val + float(relevance)
     
     if len(tagscores) == 0:
-    	return []
+    	return [], []
     
     # Normalise the scores in the interval [0,100]
     # (todo: logscale?)
