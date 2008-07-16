@@ -274,7 +274,7 @@ class Demo:
         self.view.set_document(doc)      
 
     def on_link_clicked(self, document, link):
-    	self.entry.set_text(self.entry.get_text().rstrip() + " " + link)
+    	self.entry.set_text(link + " " + self.entry.get_text().lstrip())
 
 if __name__ == "__main__":
     demo = Demo()
