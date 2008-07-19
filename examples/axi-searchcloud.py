@@ -128,7 +128,10 @@ def SimpleOrQuery(input_terms):
         rset.add_document(m[xapian.MSET_DID])
         name = m[xapian.MSET_DOCUMENT].get_data()
         score = m[xapian.MSET_PERCENT]
-        pkg = cache[name]
+        try:
+            pkg = cache[name]
+        except KeyError:
+            continue
         shortdesc = pkg.summary
         packages.append((score, name, shortdesc))
         
