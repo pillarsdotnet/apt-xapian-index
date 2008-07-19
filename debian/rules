@@ -2,6 +2,9 @@
 
 include /usr/share/cdbs/1/rules/debhelper.mk
 
+RELEASE_VERSION=$(shell head -1 debian/changelog | sed -re 's/[^(]+\(([^)]+)\).+/\1/')
+RELEASE_PACKAGE=apt-xapian-index
+
 build/apt-xapian-index::
 	help2man --section=8 --no-info ./update-apt-xapian-index > update-apt-xapian-index.8
 
@@ -13,4 +16,14 @@ install/apt-xapian-index::
 	install -o root -g root -m 644 plugins/*.py debian/$(cdbs_curpkg)/usr/share/apt-xapian-index/plugins/
 
 clean::
+	find . -name "*.pyc" -delete
 	rm -f update-apt-xapian-index.8
+
+release:
+	test -z "`git-ls-files -d -o -m -u -s`" || (echo "There are uncommitted changes"; /bin/false)
+	test -z "`git diff --cached`" || (echo "There are uncommitted changes in the index"; /bin/false)
+	git archive --format=tar --prefix=$(RELEASE_PACKAGE)-$(RELEASE_VERSION)/ master | gzip -9 > ../$(RELEASE_PACKAGE)_$(RELEASE_VERSION).tar.gz
+	dpkg-buildpackage -us -uc -S -I.git
+	( cd .. && sbuild -c sid -A $(RELEASE_PACKAGE)_$(RELEASE_VERSION).dsc )
+	( cd .. && lintian $(RELEASE_PACKAGE)_$(RELEASE_VERSION)_*.changes )
+	git tag -s -m "Tagged version $(RELEASE_VERSION)" v$(RELEASE_VERSION)
