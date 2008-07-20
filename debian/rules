@@ -24,6 +24,7 @@ release: clean
 	test -z "`git diff --cached`" || (echo "There are uncommitted changes in the index"; /bin/false)
 	git archive --format=tar --prefix=$(RELEASE_PACKAGE)-$(RELEASE_VERSION)/ master | gzip -9 > ../$(RELEASE_PACKAGE)_$(RELEASE_VERSION).tar.gz
 	dpkg-buildpackage -us -uc -S -I.git
+	rm -f ../$(RELEASE_PACKAGE)_$(RELEASE_VERSION)_source.changes
 	( cd .. && FAKEROOTKEY= LD_PRELOAD= sbuild -c sid -A --nolog -s $(RELEASE_PACKAGE)_$(RELEASE_VERSION).dsc )
 	( cd .. && FAKEROOTKEY= LD_PRELOAD= lintian $(RELEASE_PACKAGE)_$(RELEASE_VERSION)_*.changes )
 	git tag -s -m "Tagged version $(RELEASE_VERSION)" v$(RELEASE_VERSION)
