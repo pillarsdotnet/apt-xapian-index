@@ -1,3 +1,9 @@
+apt-xapian-index (0.13) unstable; urgency=low
+
+  * Upload properly.
+
+ -- Enrico Zini <enrico@debian.org>  Sun, 20 Jul 2008 07:55:50 +0100
+
 apt-xapian-index (0.12) unstable; urgency=low
 
   * Added axi-searchcloud.py example
