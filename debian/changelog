@@ -2,8 +2,10 @@ apt-xapian-index (0.14) unstable; urgency=low
 
   * Added --batch-mode to produce machine-readable output, to use for GUI
     feedback in package managers.  Thanks to Petr Rockai.
+  * Reformatted debian/copyright
+  * Shortened short description
 
- -- Enrico Zini <enrico@debian.org>  Thu, 31 Jul 2008 14:46:34 +0200
+ -- Enrico Zini <enrico@debian.org>  Thu, 31 Jul 2008 14:57:32 +0200
 
 apt-xapian-index (0.13) unstable; urgency=low
 
