@@ -329,7 +329,7 @@ def writeDoc(pathname, addons, progress):
 from optparse import OptionParser
 import sys
 
-VERSION="0.14"
+VERSION="0.15"
 
 class Parser(OptionParser):
     def __init__(self, *args, **kwargs):
@@ -385,13 +385,16 @@ if not os.path.isdir(XAPIANDBPATH):
     os.mkdir(XAPIANDBPATH)
 
 # Lock the session so that we prevent concurrent updates
-lockfd = os.open(XAPIANDBLOCK, os.O_RDONLY | os.O_CREAT)
+lockfd = os.open(XAPIANDBLOCK, os.O_RDWR | os.O_CREAT)
+lockpyfd = os.fdopen(lockfd)
 try:
-    fcntl.lockf(lockfd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    fcntl.lockf(lockpyfd, fcntl.LOCK_EX | fcntl.LOCK_NB)
 except IOError, e:
     if e.errno == errno.EACCES or e.errno == errno.EAGAIN:
         progress.notice("Another update is in progress: aborting.")
         sys.exit(1)
+    else:
+        raise
 
 # Read values database
 #values = readValueDB(VALUESCONF, progress)

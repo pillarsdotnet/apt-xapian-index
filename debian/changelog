@@ -1,3 +1,9 @@
+apt-xapian-index (0.15) unstable; urgency=low
+
+  * Properly implement detection of concurrent updates
+
+ -- Enrico Zini <enrico@debian.org>  Thu, 07 Aug 2008 01:25:21 +0200
+
 apt-xapian-index (0.14) unstable; urgency=low
 
   * Added --batch-mode to produce machine-readable output, to use for GUI
