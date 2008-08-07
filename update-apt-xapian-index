@@ -149,6 +149,8 @@ class ClientProgress:
                 progress.notice(*args)
             elif action == "error":
                 progress.error(*args)
+            elif action == "alldone":
+                break
             else:
                 progress.error("unknown action '%s' from other update-apt-xapian-index.  Arguments: '%s'" % (action, ", ".join(map(repr, args))))
 
@@ -157,6 +159,8 @@ class ServerSenderProgress:
     def __init__(self, sock, task = None):
         self.sock = sock
         self.task = task
+    def __del__(self):
+        self._send(pickle.dumps(("alldone",)))
     def _send(self, text):
         try:
             self.sock.send(text)
