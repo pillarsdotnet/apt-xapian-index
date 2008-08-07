@@ -114,20 +114,75 @@ class SilentProgress:
         print >>sys.stderr, " ".join(args)
 
 class ClientProgress:
-    def __init__(self):
+    def __init__(self, progress):
         self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         self.sock.connect(XAPIANDBUPDATESOCK)
+        self.progress = progress
 
     def loop(self):
-        self.sock.send("ciao\n")
+        hasBegun = False
         while True:
-            print self.sock.recv(4096)
+            msg = self.sock.recv(4096)
+            try:
+                args = pickle.loads(msg)
+            except EOFError:
+                progress.error("The other update has stopped")
+                return
+            action = args[0]
+            args = args[1:]
+            if action == "begin":
+                progress.begin(*args)
+                hasBegun = True
+            elif action == "progress":
+                if not hasBegun:
+                    progress.begin(args[0])
+                    hasBegun = True
+                progress.progress(*args[1:])
+            elif action == "end":
+                if not hasBegun:
+                    progress.begin(args[0])
+                    hasBegun = True
+                progress.end(*args[1:])
+            elif action == "verbose":
+                progress.verbose(*args)
+            elif action == "notice":
+                progress.notice(*args)
+            elif action == "error":
+                progress.error(*args)
+            else:
+                progress.error("unknown action '%s' from other update-apt-xapian-index.  Arguments: '%s'" % (action, ", ".join(map(repr, args))))
+
+
+class ServerSenderProgress:
+    def __init__(self, sock, task = None):
+        self.sock = sock
+        self.task = task
+    def _send(self, text):
+        try:
+            self.sock.send(text)
+        except:
+            pass
+    def begin(self, task):
+        self.task = task
+        self._send(pickle.dumps(("begin", self.task)))
+    def progress(self, percent):
+        self._send(pickle.dumps(("progress", self.task, percent)))
+    def end(self):
+        self._send(pickle.dumps(("end", self.task)))
+    def verbose(self, *args):
+        self._send(pickle.dumps(("verbose",) + args))
+    def notice(self, *args):
+        self._send(pickle.dumps(("notice",) + args))
+    def warning(self, *args):
+        self._send(pickle.dumps(("warning",) + args))
+    def error(self, *args):
+        self._send(pickle.dumps(("error",) + args))
 
 class ServerProgress:
     def __init__(self, mine):
-        self.mine = mine
+        self.task = None
+        self.proxied = [mine]
         self.sockfile = XAPIANDBUPDATESOCK
-        self.subsockets = []
         try:
             os.unlink(self.sockfile)
         except OSError:
@@ -145,42 +200,34 @@ class ServerProgress:
         os.unlink(self.sockfile)
     def _check(self):
         try:
-            fd = self.sock.accept()[0]
-            wanted = fd.recv(4096)
-            print "LISTENED", fd, wanted
-            self.subsockets.append(fd)
+            sock = self.sock.accept()[0]
+            self.proxied.append(ServerSenderProgress(sock, self.task))
         except socket.error, e:
             if e.args[0] != errno.EAGAIN:
                 raise
         pass
     def begin(self, task):
         self._check()
-        self.mine.begin(task)
-        for x in self.subsockets: x.send("begin: %s\n" % self.task)
+        self.task = task
+        for x in self.proxied: x.begin(task)
     def progress(self, percent):
         self._check()
-        self.mine.progress(percent)
-        for x in self.subsockets: x.send("progress: %d/100\n" % percent)
+        for x in self.proxied: x.progress(percent)
     def end(self):
         self._check()
-        self.mine.end()
-        for x in self.subsockets: x.send("done: %s\n" % self.task)
+        for x in self.proxied: x.end()
     def verbose(self, *args):
         self._check()
-        self.mine.verbose(*args)
-        for x in self.subsockets: x.send("verbose: %s" % (" ".join(args)))
+        for x in self.proxied: x.verbose(*args)
     def notice(self, *args):
         self._check()
-        self.mine.notice(*args)
-        for x in self.subsockets: x.send("notice: %s" % (" ".join(args)))
+        for x in self.proxied: x.notice(*args)
     def warning(self, *args):
         self._check()
-        self.mine.warning(*args)
-        for x in self.subsockets: x.send("warning: %s" % (" ".join(args)))
+        for x in self.proxied: x.warning(*args)
     def error(self, *args):
         self._check()
-        self.mine.error(*args)
-        for x in self.subsockets: x.send("error: %s" % (" ".join(args)))
+        for x in self.proxied: x.error(*args)
 
 
 class Addon:
@@ -434,6 +481,7 @@ import apt
 warnings.resetwarnings()
 import os.path, re, imp, glob, xapian, textwrap, shutil, fcntl, errno, itertools, time
 import socket
+import cPickle as pickle
 
 #if options.quiet: print "quiet"
 #if options.verbose: print "verbose"
@@ -463,8 +511,8 @@ try:
     progress = ServerProgress(progress)
 except IOError, e:
     if e.errno == errno.EACCES or e.errno == errno.EAGAIN:
-        progress.notice("Another update is in progress: aborting.")
-        childProgress = ClientProgress()
+        progress.notice("Another update is already running: showing its progress.")
+        childProgress = ClientProgress(progress)
         childProgress.loop()
         sys.exit(0)
     else:
