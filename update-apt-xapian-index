@@ -28,6 +28,7 @@ PLUGINDIR = os.environ.get("AXI_PLUGIN_DIR", "/usr/share/apt-xapian-index/plugin
 XAPIANDBPATH = os.environ.get("AXI_DB_PATH", "/var/lib/apt-xapian-index")
 XAPIANDBSTAMP = XAPIANDBPATH + "/update-timestamp"
 XAPIANDBLOCK = XAPIANDBPATH + "/update-lock"
+XAPIANDBUPDATESOCK = XAPIANDBPATH + "/update-socket"
 XAPIANDBVALUES = XAPIANDBPATH + "/values"
 XAPIANDBDOC = XAPIANDBPATH + "/README"
 
@@ -111,6 +112,76 @@ class SilentProgress:
         print >>sys.stderr, " ".join(args)
     def error(self, *args):
         print >>sys.stderr, " ".join(args)
+
+class ClientProgress:
+    def __init__(self):
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.sock.connect(XAPIANDBUPDATESOCK)
+
+    def loop(self):
+        self.sock.send("ciao\n")
+        while True:
+            print self.sock.recv(4096)
+
+class ServerProgress:
+    def __init__(self, mine):
+        self.mine = mine
+        self.sockfile = XAPIANDBUPDATESOCK
+        self.subsockets = []
+        try:
+            os.unlink(self.sockfile)
+        except OSError:
+            pass
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        self.sock.bind(XAPIANDBUPDATESOCK)
+        self.sock.setblocking(False)
+        self.sock.listen(5)
+        # Disallowing unwanted people to mess with the file is automatic, as
+        # the socket has the ownership of the user we're using, and people
+        # can't connect to it unless they can write to it
+    def __del__(self):
+        self.sock.close()
+        os.unlink(self.sockfile)
+    def _check(self):
+        try:
+            fd = self.sock.accept()[0]
+            wanted = fd.recv(4096)
+            print "LISTENED", fd, wanted
+            self.subsockets.append(fd)
+        except socket.error, e:
+            if e.args[0] != errno.EAGAIN:
+                raise
+        pass
+    def begin(self, task):
+        self._check()
+        self.mine.begin(task)
+        for x in self.subsockets: x.send("begin: %s\n" % self.task)
+    def progress(self, percent):
+        self._check()
+        self.mine.progress(percent)
+        for x in self.subsockets: x.send("progress: %d/100\n" % percent)
+    def end(self):
+        self._check()
+        self.mine.end()
+        for x in self.subsockets: x.send("done: %s\n" % self.task)
+    def verbose(self, *args):
+        self._check()
+        self.mine.verbose(*args)
+        for x in self.subsockets: x.send("verbose: %s" % (" ".join(args)))
+    def notice(self, *args):
+        self._check()
+        self.mine.notice(*args)
+        for x in self.subsockets: x.send("notice: %s" % (" ".join(args)))
+    def warning(self, *args):
+        self._check()
+        self.mine.warning(*args)
+        for x in self.subsockets: x.send("warning: %s" % (" ".join(args)))
+    def error(self, *args):
+        self._check()
+        self.mine.error(*args)
+        for x in self.subsockets: x.send("error: %s" % (" ".join(args)))
+
 
 class Addon:
     def __init__(self, file):
@@ -362,7 +433,7 @@ warnings.filterwarnings("ignore","apt API not stable yet")
 import apt
 warnings.resetwarnings()
 import os.path, re, imp, glob, xapian, textwrap, shutil, fcntl, errno, itertools, time
-
+import socket
 
 #if options.quiet: print "quiet"
 #if options.verbose: print "verbose"
@@ -389,10 +460,13 @@ lockfd = os.open(XAPIANDBLOCK, os.O_RDWR | os.O_CREAT)
 lockpyfd = os.fdopen(lockfd)
 try:
     fcntl.lockf(lockpyfd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    progress = ServerProgress(progress)
 except IOError, e:
     if e.errno == errno.EACCES or e.errno == errno.EAGAIN:
         progress.notice("Another update is in progress: aborting.")
-        sys.exit(1)
+        childProgress = ClientProgress()
+        childProgress.loop()
+        sys.exit(0)
     else:
         raise
 
