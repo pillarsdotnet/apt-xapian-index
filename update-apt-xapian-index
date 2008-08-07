@@ -591,13 +591,17 @@ except OSError:
     # Ignore the error here: we're deleting it 'just in case', because symlink
     # wouldn't delete it itself
     pass
-os.symlink(tmpidxfname, XAPIANDBPATH + "/index.tmp")
+
+#os.symlink(tmpidxfname, XAPIANDBPATH + "/index.tmp")
+out = open(XAPIANDBPATH + "/index.tmp", "w")
+print >>out, "flint", os.path.join(os.path.abspath(XAPIANDBPATH), tmpidxfname)
+out.close()
 os.rename(XAPIANDBPATH + "/index.tmp", XAPIANDBPATH + "/index")
 
 # Remove all other index.* directories that are not the newly created one
 for file in os.listdir(XAPIANDBPATH):
     if not file.startswith("index."): continue
-    # Don't delete directories
+    # Only delete directories
     if not os.path.isdir(XAPIANDBPATH + "/" + file): continue
     # Don't delete what we just created
     if file == tmpidxfname: continue
