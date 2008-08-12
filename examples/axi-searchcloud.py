@@ -46,7 +46,7 @@ import gtk, pygtk
 
 # Import the rest here so we don't need dependencies to be installed only to
 # print commandline help
-import os
+import os, math
 import xapian
 from aptxapianindex import *
 from debian_bundle import deb822
@@ -134,67 +134,38 @@ def SimpleOrQuery(input_terms):
             continue
         shortdesc = pkg.summary
         packages.append((score, name, shortdesc))
-        
+
     class Filter(xapian.ExpandDecider):
         def __call__(self, term):
             #return term[0].islower() or term[:2] == "XT"
             return term[:2] == "XT"
 
-    # This is the "Expansion set" for the search: the 50 most relevant terms that
-    # match the filter
-    eset = enquire.get_eset(50, rset, Filter())
-    
-    # Get the first 100 documents and scan their tags
-    tagscores = dict()
-    for res in eset:
-        relevance = res.weight
-	tag = res.term
-        if tag[0].islower():
-            pass
-    	elif tag.startswith("XT"):
-    	    tag = tag[2:]
-    	else:
-    	    continue
-    	tagscores[tag] = relevance
-   
-    # Get the first 100 documents and scan their tags
-    #tagscores = dict()
-    #for m in enquire.get_mset(0, 100):
-    #	relevance = m[xapian.MSET_PERCENT]
-    #	doc = m[xapian.MSET_DOCUMENT]
-    #	for t in doc.termlist():
-    #		tag = t.term
-    #		#if not tag.startswith("XT"): continue
-    #		#tag = tag[2:]
-    #		if tag[0].islower():
-    #		   pass
-    #		elif tag.startswith("XT"):
-    #		    tag = tag[2:]
-    #		else:
-    #		    continue
-    #		val = tagscores.get(tag, 0.0)
-    #		tagscores[tag] = val + float(relevance)
-    
-    if len(tagscores) == 0:
-    	return [], []
-    
-    # Normalise the scores in the interval [0,100]
-    # (todo: logscale?)
-    maxscore = max(tagscores.itervalues())
-    res = []
     def format(k):
-    	if k in tags:
-    	    facet = k.split("::", 1)[0]
-    	    if facet in facets:
-    		return "<i>%s: %s</i>" % (facets[facet], tags[k])
-    	    else:
-    	    	return "<i>%s</i>" % tags[k]
-    	else:
-    	    return k
-    for k in tagscores.iterkeys():
-    	res.append((tagscores[k] * 100 / maxscore, k, format(k)))
-    	
-    return packages, res
+        if k in tags:
+            facet = k.split("::", 1)[0]
+            if facet in facets:
+                return "<i>%s: %s</i>" % (facets[facet], tags[k])
+            else:
+                return "<i>%s</i>" % tags[k]
+        else:
+            return k
+
+    taglist = []
+    maxscore = None
+    for res in enquire.get_eset(15, rset, Filter()):
+        # Normalise the score in the interval [0, 1]
+        weight = math.log(res.weight)
+        if maxscore == None: maxscore = weight
+        tag = res.term[2:]
+        taglist.append(
+            (tag, format(tag), float(weight) / maxscore)
+        )
+    taglist.sort(key=lambda x:x[0])
+
+    if len(taglist) == 0:
+        return [], []
+
+    return packages, taglist
 
 def mark_text_up(result_list):
     # 0-100 score, key (facet::tag), description
@@ -206,9 +177,8 @@ def mark_text_up(result_list):
 a { text-decoration: none; color: black; }
 </style>
 </head><body>""")
-    for score, tag, desc in result_list:
-        document.write_stream('<a href="%s" style="font-size: %d%%">%s</a> ' % (tag, 50+score*3, desc))
-        #print '<a href="%s" style="font-size: %d%%">%s</a> ' % (tag, score*3, desc)
+    for tag, desc, score in result_list:
+        document.write_stream('<a href="%s" style="font-size: %d%%">%s</a> ' % (tag, score*150, desc))
     document.write_stream("</body></html>")
     document.close_stream()
     return document
