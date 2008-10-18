@@ -3,4 +3,7 @@
 CMD=/usr/sbin/update-apt-xapian-index
 
 # Rebuild the index
-test -x $CMD && $CMD --quiet
+if [ -x $CMD ]
+then
+	$CMD --quiet
+fi
