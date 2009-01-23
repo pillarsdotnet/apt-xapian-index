@@ -484,7 +484,7 @@ warnings.filterwarnings("ignore","apt API not stable yet")
 import apt
 warnings.resetwarnings()
 import os.path, re, imp, glob, xapian, textwrap, shutil, fcntl, errno, itertools, time
-import socket
+import socket, errno
 import cPickle as pickle
 
 #if options.quiet: print "quiet"
@@ -503,9 +503,16 @@ if options.verbose:
     progress.is_verbose = True
 
 # Create the database directory if missing
-if not os.path.isdir(XAPIANDBPATH):
-    progress.verbose("Creating the database directory at %s" % XAPIANDBPATH)
+try:
+    # Try to create it anyway
     os.mkdir(XAPIANDBPATH)
+except OSError, e:
+    if e.errno != errno.EEXIST:
+        # If we got an error besides path already existing, fail
+        raise
+    elif not os.path.isdir(XAPIANDBPATH):
+        # If that path already exists, but is not a directory, also fail
+        raise
 
 # Lock the session so that we prevent concurrent updates
 lockfd = os.open(XAPIANDBLOCK, os.O_RDWR | os.O_CREAT)

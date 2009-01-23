@@ -1,3 +1,10 @@
+apt-xapian-index (0.16) unstable; urgency=low
+
+  * Create /var/lib/apt-xapian-index/ in a way that is free of race
+    conditions.  Closes: #506766.
+
+ -- Enrico Zini <enrico@debian.org>  Fri, 23 Jan 2009 21:40:49 +0000
+
 apt-xapian-index (0.15) unstable; urgency=low
 
   * Properly implement detection of concurrent updates
