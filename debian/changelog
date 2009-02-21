@@ -1,3 +1,9 @@
+apt-xapian-index (0.17) unstable; urgency=medium
+
+  * Work around python-apt bug #513315 until they fix it.  Closes: #515791.
+
+ -- Enrico Zini <enrico@debian.org>  Sat, 21 Feb 2009 11:08:06 +0000
+
 apt-xapian-index (0.16) unstable; urgency=low
 
   * Create /var/lib/apt-xapian-index/ in a way that is free of race

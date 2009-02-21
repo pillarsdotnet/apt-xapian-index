@@ -116,6 +116,7 @@ class SilentProgress:
 class ClientProgress:
     def __init__(self, progress):
         self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.sock.settimeout(None)
         self.sock.connect(XAPIANDBUPDATESOCK)
         self.progress = progress
 
