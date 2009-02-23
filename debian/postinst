@@ -9,7 +9,7 @@ case "$1" in
     	if [ ! -d /var/lib/apt-xapian-index ]
 	then
 		echo "apt-xapian-index: Building new index in background..."
-		/usr/sbin/update-apt-xapian-index --quiet &
+		nice /usr/sbin/update-apt-xapian-index --quiet &
 	fi
         ;;
 esac
