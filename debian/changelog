@@ -1,8 +1,10 @@
 apt-xapian-index (0.18) unstable; urgency=low
 
   * Run the background update niced.
+  * Check policy-rc.d to see if it should start update-apt-xapian-index in the
+    background
 
- -- Enrico Zini <enrico@debian.org>  Mon, 23 Feb 2009 10:33:44 +0000
+ -- Enrico Zini <enrico@debian.org>  Mon, 23 Feb 2009 13:42:48 +0000
 
 apt-xapian-index (0.17) unstable; urgency=medium
 

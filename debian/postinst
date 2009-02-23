@@ -6,10 +6,13 @@ case "$1" in
 	# to be started while an indexing is already going on, as the first
 	# thing that update-apt-xapian-index does is to create the directory if
 	# it is missing
-    	if [ ! -d /var/lib/apt-xapian-index ]
+    	if [ ! -d /var/lib/apt-xapian-index ] 
 	then
-		echo "apt-xapian-index: Building new index in background..."
-		nice /usr/sbin/update-apt-xapian-index --quiet &
+		if [ ! -x /usr/sbin/policy-rc.d ] || /usr/sbin/policy-rc.d apt-xapian-index start
+		then
+			echo "apt-xapian-index: Building new index in background..."
+			nice /usr/sbin/update-apt-xapian-index --quiet &
+		fi
 	fi
         ;;
 esac
