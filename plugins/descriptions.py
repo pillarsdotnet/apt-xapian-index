@@ -9,7 +9,7 @@ class Descriptions:
         Return general information about the plugin.
 
         The information returned is a dict with various keywords:
-         
+
          timestamp (required)
            the last modified timestamp of this data source.  This will be used
            to see if we need to update the database or not.  A timestamp of 0
@@ -72,7 +72,9 @@ class Descriptions:
 
         # Index the record
         self.indexer.index_text_without_positions(pkg.name)
-        self.indexer.index_text_without_positions(pkg.rawDescription)
+        version = pkg.candidate
+        if version is not None:
+            self.indexer.index_text_without_positions(version.raw_description)
 
     def indexDeb822(self, document, pkg):
         """

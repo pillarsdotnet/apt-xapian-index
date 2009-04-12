@@ -1,3 +1,10 @@
+apt-xapian-index (0.19) unstable; urgency=low
+
+  * Ported to use the Version class from new python-apt.  The old interface
+    seems to be not only deprecated, but also broken.
+
+ -- Enrico Zini <enrico@debian.org>  Sun, 12 Apr 2009 12:27:48 +0100
+
 apt-xapian-index (0.18) unstable; urgency=low
 
   * Run the background update niced.

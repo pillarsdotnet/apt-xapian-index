@@ -70,9 +70,11 @@ class Sizes:
         document  is the document to update
         pkg       is the python-apt Package object for this package
         """
+        ver = pkg.candidate
+        if ver is None: return
         try:
-            instSize = pkg.installedSize
-            pkgSize = pkg.packageSize
+            instSize = ver.installed_size
+            pkgSize = ver.size
         except:
             return
 

@@ -101,8 +101,10 @@ class AptTags:
         document  is the document to update
         pkg       is the python-apt Package object for this package
         """
-        rec = pkg.candidateRecord
-        if rec == None: return
+        ver = pkg.candidate
+        if ver is None: return
+        rec = ver.record
+        if rec is None: return
         try:
             self._parse_and_index(rec['Tag'], document)
         except KeyError:
