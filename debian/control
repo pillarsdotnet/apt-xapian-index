@@ -10,7 +10,7 @@ Vcs-Browser: http://git.debian.org/?p=collab-maint/apt-xapian-index.git
 
 Package: apt-xapian-index
 Architecture: all
-Depends: python, python-xapian (>= 1.0.2), python-apt (>= 0.7.10.3), python-debian
+Depends: python, python-xapian (>= 1.0.2), python-apt (>= 0.7.10.3), python-debian (>= 0.1.13)
 Description: maintenance tools for a Xapian index of Debian packages
  This package provides update-apt-xapian-index, a tool to maintan a Xapian
  index of Debian package information in /var/lib/apt-xapian-index.
