@@ -302,7 +302,7 @@ def compareCacheToDb(cache, db, progress):
     """
     Compare the apt cache to the database and return dicts
     of the form (pkgname, docid) for the following states:
-    
+
     unchanged - no new version since the last update
     outdated - a new version since the last update
     obsolete - no longer in the apt cache
@@ -316,6 +316,8 @@ def compareCacheToDb(cache, db, progress):
         if idx % 5000 == 0: progress.progress(100*idx/count)
         doc = db.get_document(m.docid)
         pkg = doc.get_data()
+        # this will return '' if there is no value 0, which is fine because it
+        # will fail the comparison with the candidate version causing a reindex
         dbver = doc.get_value(0)
         # check if the package no longer exists
         if not cache.has_key(pkg) or not cache[pkg].candidate:
@@ -352,15 +354,17 @@ def updateIndex(pathname, addons, progress):
         if pkg.name in unchanged:
             continue
         elif pkg.name in outdated:
-            db.replace_document(outdated[pkg.name], 
+            # update the existing
+            db.replace_document(outdated[pkg.name],
                                 get_document(pkg, addons))
         else:
+            # add the new ones
             db.add_document(get_document(pkg, addons))
 
     # and remove the obsoletes
     for docid in obsolete.values():
         db.delete_document(docid)
-    
+
     # finished
     db.flush()
     progress.end()
