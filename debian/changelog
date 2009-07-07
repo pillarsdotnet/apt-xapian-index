@@ -1,10 +1,13 @@
 apt-xapian-index (0.21) UNRELEASED; urgency=low
 
-  * Added "exit 0" at the end of maintainer scripts
+  * Applied patch from Michael Vogt to implement a --update option that
+    performs an incremental update of only those packages whose version has
+    changed
   * Use "auto path" instead of "flint path" in the Xapian link file, so that
     we can transparently handle new formats in the future
+  * Added "exit 0" at the end of maintainer scripts
 
- -- Enrico Zini <enrico@debian.org>  Tue, 07 Jul 2009 15:43:40 +0100
+ -- Enrico Zini <enrico@debian.org>  Tue, 07 Jul 2009 16:28:48 +0100
 
 apt-xapian-index (0.20) unstable; urgency=low
 
