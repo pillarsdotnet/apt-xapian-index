@@ -606,7 +606,7 @@ except OSError:
 
 #os.symlink(tmpidxfname, XAPIANDBPATH + "/index.tmp")
 out = open(XAPIANDBPATH + "/index.tmp", "w")
-print >>out, "flint", os.path.join(os.path.abspath(XAPIANDBPATH), tmpidxfname)
+print >>out, "auto", os.path.join(os.path.abspath(XAPIANDBPATH), tmpidxfname)
 out.close()
 os.rename(XAPIANDBPATH + "/index.tmp", XAPIANDBPATH + "/index")
 
