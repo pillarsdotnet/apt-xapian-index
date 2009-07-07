@@ -245,6 +245,22 @@ class Addon:
         if self.obj:
             self.info = self.obj.info()
 
+class ExecutionTime(object):
+    """
+    Helper that can be used in with statements to have a simple
+    measure of the timming of a particular block of code, e.g.
+    with ExecutinTime("db flush"):
+        db.flush()
+    """
+    import time
+    def __init__(self, info=""):
+        self.info = info
+    def __enter__(self):
+        self.now = time.time()
+    def __exit__(self, type, value, stack):
+        print "%s: %s" % (self.info, time.time() - self.now)
+
+
 #
 # Function definitions
 #
@@ -264,6 +280,92 @@ def readPlugins(plugindir, progress):
             addons.append(addon)
     return addons
 
+def get_document(pkg, addons):
+    """
+    Get a xapian.Document for the given pkg and with given
+    addons
+    """
+    document = xapian.Document()
+    # The document data is the package name
+    document.set_data(pkg.name)
+    # add information about the version of the package in slot 0
+    document.add_value(0, pkg.candidate.version)
+    # Index the package name with a special prefix, to be able to find this
+    # document by exact package name match
+    document.add_term("XP"+pkg.name)
+    # Have all the various plugins index their things
+    for addon in addons:
+        addon.obj.index(document, pkg)
+    return document
+
+def compareCacheToDb(cache, db, progress):
+    """
+    Compare the apt cache to the database and return dicts
+    of the form (pkgname, docid) for the following states:
+    
+    unchanged - no new version since the last update
+    outdated - a new version since the last update
+    obsolete - no longer in the apt cache
+    """
+    unchanged = {}
+    outdated = {}
+    obsolete = {}
+    progress.begin("Reading Xapian index")
+    count = db.get_doccount()
+    for (idx, m) in enumerate(db.postlist("")):
+        if idx % 200 == 0: progress.progress(100*idx/count)
+        doc = db.get_document(m.docid)
+        pkg = doc.get_data()
+        dbver = doc.get_value(0)
+        # check if the package no longer exists
+        if not cache.has_key(pkg) or not cache[pkg].candidate:
+            obsolete[pkg] = m.docid
+        # check if we have a new version, we do not have to delete
+        # the record, 
+        elif cache[pkg].candidate.version != dbver:
+            outdated[pkg] = m.docid
+        # its a valid package and we know about it already
+        else:
+            unchanged[pkg] = m.docid
+    progress.end()
+    return unchanged, outdated, obsolete
+
+def updateIndex(pathname, addons, progress):
+    """
+    Update the index
+    """
+    db = xapian.WritableDatabase(pathname, xapian.DB_CREATE_OR_OPEN)
+    cache = apt.Cache(memonly=True)
+    count = len(cache)
+
+    unchanged, outdated, obsolete = compareCacheToDb(cache, db, progress)
+    progress.verbose("Unchanged versions: %s, oudated version: %s, "
+                     "obsolete versions: %s" % (len(unchanged),
+                                                len(outdated),
+                                                len(obsolete)))
+
+    progress.begin("Update Xapian index")
+    for idx, pkg in enumerate(cache):
+        if idx % 200 == 0: progress.progress(100*idx/count)
+        if not pkg.candidate:
+            continue
+        if pkg.name in unchanged:
+            continue
+        elif pkg.name in outdated:
+            db.replace_document(outdated[pkg.name], 
+                                get_document(pkg, addons))
+        else:
+            db.add_document(get_document(pkg, addons))
+
+    # and remove the obsoletes
+    for docid in obsolete.values():
+        db.delete_document(docid)
+    
+    # finished
+    db.flush()
+    progress.end()
+    return True
+
 def buildIndex(pathname, addons, progress):
     """
     Create a new Xapian index with the content provided by the addons
@@ -281,24 +383,12 @@ def buildIndex(pathname, addons, progress):
     cache = apt.Cache(memonly=True)
     count = len(cache)
     for idx, pkg in enumerate(cache):
+        if not pkg.candidate:
+            continue
         # Print progress
         if idx % 200 == 0: progress.progress(100*idx/count)
-
-        document = xapian.Document()
-
-        # The document data is the package name
-        document.set_data(pkg.name)
-
-        # Index the package name with a special prefix, to be able to find this
-        # document by exact package name match
-        document.add_term("XP"+pkg.name)
-
-        # Have all the various plugins index their things
-        for addon in addons:
-            addon.obj.index(document, pkg)
-
         # Add the document to the index
-        db.add_document(document)
+        db.add_document(get_document(pkg, addons))
     #db.commit_transaction();
     db.flush()
     progress.end()
@@ -471,7 +561,7 @@ parser.add_option("-v", "--verbose", action="store_true", help="verbose mode")
 parser.add_option("-f", "--force", action="store_true", help="force database rebuild even if it's already up to date")
 parser.add_option("--pkgfile", action="store", help="do not use the APT cache, but the given Package file")
 parser.add_option("--batch-mode", action="store_true", help="Use progress reporting suitable from programatic parsing.")
-
+parser.add_option("-u","--update", action="store_true", help="just update db, do not do a full rebuild")
 (options, args) = parser.parse_args()
 
 
@@ -578,6 +668,13 @@ for addon in addons:
 progress.verbose("Initializing plugins.")
 for addon in addons:
     addon.obj.init(dict(values = values), progress)
+
+# update only mode
+if options.update:
+    res = updateIndex(XAPIANDBPATH, addons, progress)
+    if not res:
+        sys.exit(1)
+    sys.exit()
 
 # Create a new Xapian index with the content provided by the addons
 # Xapian takes care of preventing concurrent updates and removing the old
