@@ -655,9 +655,9 @@ if ds_timestamp <= cur_timestamp:
 
 # Build the value database
 progress.verbose("Aggregating value information.")
-values = dict()
+values = dict(version=0)
 values_seq = 1
-values_desc = dict()
+values_desc = dict(version="package version")
 for addon in addons:
     for v in addon.info.get("values", []):
         values[v['name']] = values_seq
