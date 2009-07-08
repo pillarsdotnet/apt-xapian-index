@@ -1,4 +1,4 @@
-apt-xapian-index (0.21) UNRELEASED; urgency=low
+apt-xapian-index (0.21) unstable; urgency=low
 
   * Applied patch from Michael Vogt to implement a --update option that
     performs an incremental update of only those packages whose version has
