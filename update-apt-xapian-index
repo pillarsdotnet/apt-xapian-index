@@ -546,7 +546,7 @@ def writeDoc(pathname, addons, progress):
 from optparse import OptionParser
 import sys
 
-VERSION="0.19"
+VERSION="0.22"
 
 class Parser(OptionParser):
     def __init__(self, *args, **kwargs):
@@ -675,9 +675,17 @@ for addon in addons:
 
 # update only mode
 if options.update:
-    res = updateIndex(XAPIANDBPATH, addons, progress)
+    index = os.path.join(os.path.abspath(XAPIANDBPATH), "index")
+    if not os.path.exists(index):
+        f=open(index, "w")
+        f.write("auto %s.1" % index)
+        f.close()
+    (dbkind, dbpath) = open(index).readline().split()
+    res = updateIndex(dbpath, addons, progress)
     if not res:
         sys.exit(1)
+    # touch the index to update the timestamp
+    open(XAPIANDBSTAMP, "w").close()
     sys.exit()
 
 # Create a new Xapian index with the content provided by the addons

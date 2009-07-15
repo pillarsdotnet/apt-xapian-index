@@ -1,3 +1,11 @@
+apt-xapian-index (0.22) unstable; urgency=low
+
+  * Applied patch by Michael Vogt. Closes: #536857.
+    - Run the weekly update with nice and ionice
+    - Fix bug in --updates when it is selecting the wrong index
+
+ -- Enrico Zini <enrico@debian.org>  Wed, 15 Jul 2009 11:44:24 +0100
+
 apt-xapian-index (0.21) unstable; urgency=low
 
   * Applied patch from Michael Vogt to implement a --update option that
