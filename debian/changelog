@@ -1,3 +1,9 @@
+apt-xapian-index (0.23) unstable; urgency=low
+
+  * Applied patch by Matt Kraai. Closes: #547074.
+
+ -- Enrico Zini <enrico@debian.org>  Sun, 14 Feb 2010 18:26:06 +0100
+
 apt-xapian-index (0.22) unstable; urgency=low
 
   * Applied patch by Michael Vogt. Closes: #536857.
