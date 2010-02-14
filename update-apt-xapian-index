@@ -546,7 +546,7 @@ def writeDoc(pathname, addons, progress):
 from optparse import OptionParser
 import sys
 
-VERSION="0.22"
+VERSION="0.23"
 
 class Parser(OptionParser):
     def __init__(self, *args, **kwargs):
