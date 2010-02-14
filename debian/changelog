@@ -3,8 +3,9 @@ apt-xapian-index (0.23) unstable; urgency=low
   * Applied patch by Matt Kraai. Closes: #547074
   * Better output for initial runs. Closes: #547126
   * Check for ionice before using it. Closes: #562078
+  * Updated Standards-version. No changes needed.
 
- -- Enrico Zini <enrico@debian.org>  Sun, 14 Feb 2010 18:33:02 +0100
+ -- Enrico Zini <enrico@debian.org>  Sun, 14 Feb 2010 18:51:21 +0100
 
 apt-xapian-index (0.22) unstable; urgency=low
 
