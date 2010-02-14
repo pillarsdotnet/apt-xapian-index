@@ -651,7 +651,10 @@ ds_timestamp = max([x.info['timestamp'] for x in addons])
 
 # Get the timestamp of the last database update
 try:
-    cur_timestamp = os.path.getmtime(XAPIANDBSTAMP)
+    if os.path.exists(XAPIANDBSTAMP):
+        cur_timestamp = os.path.getmtime(XAPIANDBSTAMP)
+    else:
+        cur_timestamp = 0
 except OSError, e:
     cur_timestamp = 0
     progress.notice("Reading current timestamp failed: %s. Assuming the index has not been created yet." % e)
