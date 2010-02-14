@@ -2,9 +2,8 @@
 
 include /usr/share/cdbs/1/rules/debhelper.mk
 
-RELEASE_VERSION=$(shell head -1 debian/changelog | sed -re 's/[^(]+\(([^)]+)\).+/\1/')
+VERSION=$(shell debian/vercheck)
 RELEASE_PACKAGE=apt-xapian-index
-SOURCE_VERSION=$(shell grep ^VERSION= update-apt-xapian-index | sed -re 's/^.+"([^"]+)".*/\1/')
 
 build/apt-xapian-index::
 	help2man --section=8 --no-info ./update-apt-xapian-index > update-apt-xapian-index.8
@@ -20,13 +19,18 @@ clean::
 	find . -name "*.pyc" -delete
 	rm -f update-apt-xapian-index.8
 
-release: clean
-	test $(SOURCE_VERSION) == $(RELEASE_VERSION) || (echo "Version in source $(SOURCE_VERSION) is different than version in changelog $(RELEASE_VERSION)" >&2; /bin/false)
-	test -z "`git-ls-files -d -o -m -u -s`" || (echo "There are uncommitted changes" >&2; /bin/false)
+vercheck:
+	debian/vercheck > /dev/null
+
+debsrc: vercheck
+	fakeroot debian/rules clean
+	test -z "`git ls-files -d -o -m -u -s`" || (echo "There are uncommitted changes" >&2; /bin/false)
 	test -z "`git diff --cached`" || (echo "There are uncommitted changes in the index" >&2; /bin/false)
-	git archive --format=tar --prefix=$(RELEASE_PACKAGE)-$(RELEASE_VERSION)/ master | gzip -9 > ../$(RELEASE_PACKAGE)_$(RELEASE_VERSION).tar.gz
-	dpkg-buildpackage -us -uc -S -I.git
-	rm -f ../$(RELEASE_PACKAGE)_$(RELEASE_VERSION)_source.changes
-	( cd .. && FAKEROOTKEY= LD_PRELOAD= sbuild -c sid -A --nolog -s $(RELEASE_PACKAGE)_$(RELEASE_VERSION).dsc )
-	( cd .. && FAKEROOTKEY= LD_PRELOAD= lintian $(RELEASE_PACKAGE)_$(RELEASE_VERSION)_*.changes )
-	git tag -s -m "Tagged version $(RELEASE_VERSION)" v$(RELEASE_VERSION)
+	git archive --format=tar --prefix=$(RELEASE_PACKAGE)-$(VERSION)/ master | gzip -9 > ../$(RELEASE_PACKAGE)_$(VERSION).tar.gz
+	debuild -S -us -uc -rfakeroot -i.git -I.git
+	rm -f ../$(RELEASE_PACKAGE)_$(VERSION)_source.changes
+
+#release: clean
+#	( cd .. && FAKEROOTKEY= LD_PRELOAD= sbuild -c sid -A --nolog -s $(RELEASE_PACKAGE)_$(RELEASE_VERSION).dsc )
+#	( cd .. && FAKEROOTKEY= LD_PRELOAD= lintian $(RELEASE_PACKAGE)_$(RELEASE_VERSION)_*.changes )
+#	git tag -s -m "Tagged version $(RELEASE_VERSION)" v$(RELEASE_VERSION)
