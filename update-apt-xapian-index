@@ -582,7 +582,7 @@ import os.path, re, imp, glob, xapian, textwrap, shutil, fcntl, errno, itertools
 import socket, errno
 import cPickle as pickle
 
-class AptSilentProgress(apt.progress.OpTextProgress) :
+class AptSilentProgress(apt.progress.text.OpProgress) :
     def __init__(self): 
         pass
     def done(self):
