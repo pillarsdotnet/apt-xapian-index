@@ -601,6 +601,7 @@ if options.batch_mode:
 elif options.quiet:
     aptprogress = AptSilentProgress()
     progress = SilentProgress()
+    warnings.filterwarnings("ignore","")
 else:
     aptprogress = None
     progress = Progress()
