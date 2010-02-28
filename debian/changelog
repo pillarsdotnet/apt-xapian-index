@@ -1,3 +1,9 @@
+apt-xapian-index (0.24) unstable; urgency=low
+
+  * Fixed deprecation warnings, thanks to Matt Kraai. Closes: #570219
+
+ -- Enrico Zini <enrico@debian.org>  Sun, 28 Feb 2010 22:53:32 +0000
+
 apt-xapian-index (0.23) unstable; urgency=low
 
   * Applied patch by Matt Kraai. Closes: #547074
