@@ -101,7 +101,8 @@ for m in matches:
     # description
     pkg = cache[name]
 
+    if pkg.candidate:
     # Print the match, together with the short description
-    print "%i%% %s - %s" % (m[xapian.MSET_PERCENT], name, pkg.summary)
+        print "%i%% %s - %s" % (m[xapian.MSET_PERCENT], name, pkg.candidate.summary)
 
 sys.exit(0)

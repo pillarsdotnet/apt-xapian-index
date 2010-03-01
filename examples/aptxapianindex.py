@@ -97,7 +97,8 @@ def show_mset(mset):
         pkg = cache[name]
 
         # Print the match, together with the short description
-        print "%i%% %s - %s" % (m[xapian.MSET_PERCENT], name, pkg.summary)
+        if pkg.candidate:
+            print "%i%% %s - %s" % (m[xapian.MSET_PERCENT], name, pkg.candidate.summary)
 
 def readValueDB(pathname):
     """

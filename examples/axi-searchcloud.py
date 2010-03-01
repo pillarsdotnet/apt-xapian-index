@@ -132,7 +132,13 @@ def SimpleOrQuery(input_terms):
             pkg = cache[name]
         except KeyError:
             continue
-        shortdesc = pkg.summary
+
+        # pkg.candidate may be none
+        try:
+            shortdesc = pkg.candidate.summary
+        except AttributeError:
+            continue
+
         packages.append((score, name, shortdesc))
 
     class Filter(xapian.ExpandDecider):

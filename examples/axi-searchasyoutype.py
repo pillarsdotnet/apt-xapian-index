@@ -152,8 +152,9 @@ class Results:
             # description
             pkg = cache[name]
 
-            # Print the match, together with the short description
-            self.win.addstr(y+1, 0, "%i%% %s - %s" % (m[xapian.MSET_PERCENT], name, pkg.summary))
+            if pkg.candidate:
+                # Print the match, together with the short description
+                self.win.addstr(y+1, 0, "%i%% %s - %s" % (m[xapian.MSET_PERCENT], name, pkg.candidate.summary))
 
         self.win.refresh()
 

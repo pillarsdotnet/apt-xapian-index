@@ -101,6 +101,7 @@ print "Results 1-%i:" % matches.size()
 for m in matches:
     name = m[xapian.MSET_DOCUMENT].get_data()
     pkg = cache[name]
-    print "%i%% %s - %s" % (m[xapian.MSET_PERCENT], name, pkg.summary)
+    if pkg.candidate:
+        print "%i%% %s - %s" % (m[xapian.MSET_PERCENT], name, pkg.candidate.summary)
 
 sys.exit(0)
