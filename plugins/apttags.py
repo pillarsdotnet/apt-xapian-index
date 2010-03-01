@@ -1,6 +1,6 @@
 # Add debtags tags to the index
 
-import re, os, os.path, apt
+import re, os, os.path, apt, apt_pkg
 
 DEBTAGSDB = "/var/lib/debtags/package-tags"
 
@@ -25,7 +25,7 @@ class AptTags:
         """
         self.re_expand = re.compile(r"\b([^{]+)\{([^}]+)\}")
         self.re_split = re.compile(r"\s*,\s*")
-        file = apt.apt_pkg.config.find_file("Dir::Cache::pkgcache")
+        file = apt_pkg.config.find_file("Dir::Cache::pkgcache")
         return dict(timestamp = os.path.getmtime(file))
 
     def init(self, info, progress):
