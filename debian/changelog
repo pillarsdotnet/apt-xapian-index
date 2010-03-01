@@ -1,3 +1,10 @@
+apt-xapian-index (0.25) unstable; urgency=low
+
+  * Upgrade to the new python-apt API. Thanks Julian Andres Klode for the
+    patch.
+
+ -- Enrico Zini <enrico@debian.org>  Mon, 01 Mar 2010 11:56:55 +0000
+
 apt-xapian-index (0.24) unstable; urgency=low
 
   * Fixed deprecation warnings, thanks to Matt Kraai. Closes: #570219
