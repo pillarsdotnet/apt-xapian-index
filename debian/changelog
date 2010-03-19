@@ -1,3 +1,9 @@
+apt-xapian-index (0.26) unstable; urgency=low
+
+  * Use the new module name for python-debian. Closes: #573935
+
+ -- Enrico Zini <enrico@debian.org>  Fri, 19 Mar 2010 21:00:08 +0000
+
 apt-xapian-index (0.25) unstable; urgency=low
 
   * Upgrade to the new python-apt API. Thanks Julian Andres Klode for the

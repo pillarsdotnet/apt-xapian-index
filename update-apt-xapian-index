@@ -546,7 +546,7 @@ def writeDoc(pathname, addons, progress):
 from optparse import OptionParser
 import sys
 
-VERSION="0.25"
+VERSION="0.26"
 
 class Parser(OptionParser):
     def __init__(self, *args, **kwargs):
@@ -714,7 +714,7 @@ for idx in itertools.count(1):
     if not os.path.exists(dbdir): break;
 
 if options.pkgfile:
-    from debian_bundle import deb822
+    from debian import deb822
     buildIndexDeb822(dbdir, deb822.Deb822.iter_paragraphs(open(options.pkgfile)), addons, progress)
 else:
     buildIndex(dbdir, addons, progress)

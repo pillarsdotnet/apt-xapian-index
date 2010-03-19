@@ -1,7 +1,7 @@
 # Add debtags tags to the index
 
 import re, os, os.path
-from debian_bundle import debtags
+from debian import debtags
 
 DEBTAGSDB = "/var/lib/debtags/package-tags"
 

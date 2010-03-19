@@ -49,7 +49,7 @@ import gtk, pygtk
 import os, math
 import xapian
 from aptxapianindex import *
-from debian_bundle import deb822
+from debian import deb822
 import gtkhtml2
 
 # Instantiate a xapian.Database object for read only access to the index
