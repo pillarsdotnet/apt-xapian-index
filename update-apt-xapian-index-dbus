@@ -1,9 +1,12 @@
 #!/usr/bin/python
 
+import logging
 import os
+import string
 import subprocess
 
 try:
+    import glib
     import gobject
     import dbus
     import dbus.service
@@ -47,22 +50,52 @@ class AptXapianIndexDBusService(dbus.service.Object):
             subject, priv, details, flags, cancel_id)
         return ok
 
+    @dbus.service.signal(dbus_interface=DBUS_INTERFACE_NAME,
+                         signature="b")
+    def UpdateFinished(self, res):
+        logging.debug("Emitting UpdateFinished: %s" % res)
+
+    @dbus.service.signal(dbus_interface=DBUS_INTERFACE_NAME,
+                         signature="i")
+    def UpdateProgress(self, percent):
+        logging.debug("Emitting UpdateProgress: %s" % percent)
+
+    def _update_apt_xapian_index(self, cmd):
+        p = subprocess.Popen(cmd, stdout=subprocess.PIPE)
+        while True:
+            while gobject.main_context_default().pending():
+                 gobject.main_context_default().iteration()
+            res = p.poll()
+            if res is not None:
+                break
+            line = p.stdout.readline().strip()
+            if not line:
+                continue
+            try:
+                (op, progress) = string.split(line, sep=":", maxsplit=1)
+                if op == "progress":
+                    percent = int(progress.split("/")[0])
+                    self.UpdateProgress(percent)
+            except ValueError:
+                pass
+        # emit finish signal
+        self.UpdateFinished(res == 0)
+
     @dbus.service.method(DBUS_INTERFACE_NAME,
                          in_signature='bb', 
-                         out_signature='b',
+                         out_signature='',
                          sender_keyword='sender',
                          connection_keyword='conn')
-    def update(self, force, update_only, sender=None, conn=None):
+    def update_async(self, force, update_only, sender=None, conn=None):
         if not self._authWithPolicyKit(sender, conn, 
                                        "org.debian.aptxapianindex.update"):
             raise PermissionDeniedError, "Permission denied by policy"
-        cmd = ["/usr/sbin/update-apt-xapian-index", "--batch-progress"]
+        cmd = ["/usr/sbin/update-apt-xapian-index", "--batch-mode"]
         if force:
             cmd += "--force"
         if update_only:
             cmd += "--update"
-        res = subprocess.call(cmd)
-        return (res == 0)
+        glib.timeout_add(100, self._update_apt_xapian_index, cmd)
 
 if __name__ == "__main__":
     dbus.mainloop.glib.DBusGMainLoop(set_as_default=True) 
