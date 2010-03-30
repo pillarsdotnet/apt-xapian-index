@@ -18,6 +18,7 @@ axi = dbus.Interface(system_bus.get_object("org.debian.AptXapianIndex","/"),
                      "org.debian.AptXapianIndex")
 axi.connect_to_signal("UpdateFinished", finished)
 axi.connect_to_signal("UpdateProgress", progress)
+# force, update_only
 axi.update_async(True, True)
 
 glib.MainLoop().run()

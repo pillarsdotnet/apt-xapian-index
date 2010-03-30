@@ -92,9 +92,9 @@ class AptXapianIndexDBusService(dbus.service.Object):
             raise PermissionDeniedError, "Permission denied by policy"
         cmd = ["/usr/sbin/update-apt-xapian-index", "--batch-mode"]
         if force:
-            cmd += "--force"
+            cmd.append("--force")
         if update_only:
-            cmd += "--update"
+            cmd.append("--update")
         glib.timeout_add(100, self._update_apt_xapian_index, cmd)
 
 if __name__ == "__main__":
