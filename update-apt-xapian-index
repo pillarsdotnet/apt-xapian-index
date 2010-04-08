@@ -245,6 +245,11 @@ class Addon:
         if self.obj:
             self.info = self.obj.info()
 
+    def send_extra_info(self, **kw):
+        func = getattr(self.obj, "send_extra_info", None)
+        if func is not None:
+            func(**kw)
+
 class ExecutionTime(object):
     """
     Helper that can be used in with statements to have a simple
@@ -347,6 +352,7 @@ def updateIndex(pathname, addons, progress):
                                                 len(obsolete)))
 
     progress.begin("Update Xapian index")
+    for a in addons: a.send_extra_info(db=db, aptcache=cache)
     for idx, pkg in enumerate(cache):
         if idx % 1000 == 0: progress.progress(100*idx/count)
         if not pkg.candidate:
@@ -386,6 +392,7 @@ def buildIndex(pathname, addons, progress):
     # force apt to not write a pkgcache.bin
     cache = apt.Cache(memonly=True,progress=aptprogress)
     count = len(cache)
+    for a in addons: a.send_extra_info(db=db, aptcache=cache)
     for idx, pkg in enumerate(cache):
         if not pkg.candidate:
             continue
@@ -413,6 +420,7 @@ def buildIndexDeb822(pathname, records, addons, progress):
     # force apt to not write a pkgcache.bin
     cache = apt.Cache(memonly=True,progress=aptprogress)
     count = len(cache)
+    for a in addons: a.send_extra_info(db=db, aptcache=cache)
     for idx, pkg in enumerate(records):
         # Print progress
         if idx % 200 == 0: progress.progress(100*idx/count)

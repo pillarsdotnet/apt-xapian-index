@@ -41,6 +41,18 @@ class Descriptions:
         self.indexer = xapian.TermGenerator()
         self.indexer.set_stemmer(self.stemmer)
 
+    def send_extra_info(self, db=None, **kw):
+        """
+        Receive extra parameters from the indexer.
+
+        This may be called more than once, but after init().
+
+        We are using this to get the database instance
+        """
+        if db is not None:
+            self.indexer.set_flags(xapian.TermGenerator.FLAG_SPELLING)
+            self.indexer.set_database(db)
+
     def doc(self):
         """
         Return documentation information for this data source.
