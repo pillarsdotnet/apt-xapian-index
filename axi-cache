@@ -21,7 +21,6 @@
 #
 
 # TODO:
-#  - validate terms against the tag vocabulary and add tag: prefix to them
 #  - [more|again] [query]  queryparse the query and OP_OR it with the rest
 #  - see why spelling suggestions don't work
 #  - --tags to query tags instead of packages
@@ -36,6 +35,7 @@ VERSION="0.1"
 XAPIANDBPATH = os.environ.get("AXI_DB_PATH", "/var/lib/apt-xapian-index")
 XAPIANDB = XAPIANDBPATH + "/index"
 XAPIANDBVALUES = XAPIANDBPATH + "/values"
+DEBTAGS_VOCABULARY = "/var/lib/debtags/vocabulary"
 
 #XDG_CONFIG_HOME = os.environ.get("XDG_CONFIG_HOME", os.expanduser("~/.config"))
 XDG_CACHE_HOME = os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache"))
@@ -61,6 +61,7 @@ from ConfigParser import RawConfigParser
 import re
 import xapian
 import apt
+from debian import deb822
 
 class SavedStateError(Exception):
     pass
@@ -109,6 +110,23 @@ def readValueDB(pathname):
             packagesize = 2
         )
     return values
+
+def readVocabulary():
+    try:
+        fin = open(DEBTAGS_VOCABULARY)
+    except Error, e:
+        # Only show this when being verbose
+        #print >>sys.stderr, "Cannot read %s: %s. Please install `debtags' t" % (DEBTAGS_VOCABULARY, str(e))
+        return None, None
+    facets = dict()
+    tags = dict()
+    for entry in deb822.Deb822.iter_paragraphs(fin):
+        if "Facet" in entry:
+            facets[entry["Facet"]] = entry
+        elif "Tag" in entry:
+            tags[entry["Tag"]] = entry
+    return facets, tags
+
 
 class DB(object):
     class BasicFilter(xapian.ExpandDecider):
@@ -170,13 +188,11 @@ class DB(object):
         return term
 
     def set_query_args(self, args):
-        # Build the query
-        #terms = []
-        #for word in args:
-        #    if word.islower() and word.find("::") != -1:
-        #        # If it's lowercase and contains, :: it's a tag
-        #        # TODO: lookup in debtags' vocabulary instead
-        #        terms.append("XT"+word)
+        if any(["::" in a for a in args]):
+            facets, tags = readVocabulary()
+            if tags: 
+                # Expand tag names
+                args = ["tag:"+t if t in tags else t for t in args]
         self.set_query_string(" ".join(args))
 
     def set_query_string(self, q):
