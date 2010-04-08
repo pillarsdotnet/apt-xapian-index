@@ -21,9 +21,10 @@
 #
 
 # TODO:
-#  - [more|again] [query]  queryparse the query and OP_OR it with the rest
 #  - see why spelling suggestions don't work
 #  - --tags to query tags instead of packages
+#  - save NAME  save the query to be recalled later with @NAME (or if notmuch
+#    has a syntax for saved queries, recycle it)
 
 from optparse import OptionParser
 import sys
@@ -187,17 +188,21 @@ class DB(object):
             return "pkg:" + term[2:]
         return term
 
-    def set_query_args(self, args):
+    def set_query_args(self, args, secondary=False):
         if any(["::" in a for a in args]):
             facets, tags = readVocabulary()
             if tags: 
                 # Expand tag names
                 args = ["tag:"+t if t in tags else t for t in args]
-        self.set_query_string(" ".join(args))
+        self.set_query_string(" ".join(args), secondary=secondary)
 
-    def set_query_string(self, q):
+    def set_query_string(self, q, secondary=False):
         "Set the query in the cache"
-        self.set_cache_last("query", q)
+        if not secondary:
+            self.set_cache_last("query", q)
+            self.unset_cache_last("secondary query")
+        else:
+            self.set_cache_last("secondary query", q)
         self.unset_cache_last("skip")
 
     def set_sort(self, key=None, cutoff=60):
@@ -222,6 +227,17 @@ class DB(object):
                 xapian.QueryParser.FLAG_WILDCARD |
                 xapian.QueryParser.FLAG_PURE_NOT |
                 xapian.QueryParser.FLAG_SPELLING_CORRECTION)
+
+        secondary = self.get_cache_last("secondary query", None)
+        if secondary is not None:
+            secondary = self.qp.parse_query(secondary,
+                xapian.QueryParser.FLAG_BOOLEAN |
+                xapian.QueryParser.FLAG_LOVEHATE |
+                xapian.QueryParser.FLAG_BOOLEAN_ANY_CASE |
+                xapian.QueryParser.FLAG_WILDCARD |
+                xapian.QueryParser.FLAG_PURE_NOT |
+                xapian.QueryParser.FLAG_SPELLING_CORRECTION)
+            self.query = xapian.Query(xapian.Query.OP_OR, self.query, secondary)
 
         # Build the enquire with the query
         self.enquire = xapian.Enquire(self.db)
@@ -312,15 +328,17 @@ class Cmdline(object):
         return 0
 
     def do_again(self, opts, args):
-        "again [count]: repeat the last search"
+        "again [query]: repeat the last search, possibly adding query terms"
+        if args:
+            self.db.set_query_args(args, secondary=True)
+
         try:
             self.db.build_query()
         except SavedStateError, e:
             print >>sys.stderr, "%s: maybe you need to run '%s search' first?" % (self.name, str(e))
             return 1
 
-        count = int(args[0]) if args else 20
-        self.print_matches(self.db.get_matches(first = 0, count=count))
+        self.print_matches(self.db.get_matches(first = 0))
 
         self.db.save()
         return 0
