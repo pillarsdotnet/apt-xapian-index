@@ -21,7 +21,6 @@
 #
 
 # TODO:
-#  - see why spelling suggestions don't work
 #  - save NAME  save the query to be recalled later with @NAME (or if notmuch
 #    has a syntax for saved queries, recycle it)
 
@@ -432,7 +431,7 @@ class Cmdline(object):
             if first == 0:
                 sc = self.db.get_spelling_correction()
                 if sc:
-                    print "Did you mean:", sc
+                    print "Did you mean:", sc, "?"
                 sugg = clean_suggestions(self.db.get_suggestions(count=7, filter=DB.TermFilter()))
                 print "More terms:", " ".join(sugg)
                 stags = clean_suggestions(self.db.get_suggestions(count=7, filter=DB.TagFilter()))
