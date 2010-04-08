@@ -25,6 +25,7 @@
 #    has a syntax for saved queries, recycle it)
 
 from optparse import OptionParser
+from cStringIO import StringIO
 import sys
 import os, os.path
 
@@ -40,23 +41,182 @@ DEBTAGS_VOCABULARY = "/var/lib/debtags/vocabulary"
 XDG_CACHE_HOME = os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache"))
 CACHEFILE = os.path.join(XDG_CACHE_HOME, "axi-cache.state")
 
-class Parser(OptionParser):
-    def __init__(self, *args, **kwargs):
-        OptionParser.__init__(self, *args, **kwargs)
+class Cmdline(object):
+    def __init__(self):
+        self.name = "axi-cache"
 
-    def error(self, msg):
-        sys.stderr.write("%s: error: %s\n\n" % (self.get_prog_name(), msg))
-        self.print_help(sys.stderr)
-        sys.exit(2)
+        class Parser(OptionParser):
+            def __init__(self, cmdline, *args, **kwargs):
+                OptionParser.__init__(self, *args, **kwargs)
+                self.cmdline = cmdline
 
-parser = Parser(usage="usage: %prog [options] command [args]",
-                version="%prog "+ VERSION,
-                description="Query the Apt Xapian index.")
-parser.add_option("-s", "--sort", help="sort by the given value, as listed in %s" % XAPIANDBVALUES)
-parser.add_option("--tags", action="store_true", help="show matching tags, rather than packages")
-parser.add_option("--tabcomplete", action="store_true", help="suggest words for tab completion of the current command line")
+            def error(self, msg):
+                sys.stderr.write("%s: error: %s\n\n" % (self.get_prog_name(), msg))
+                self.print_help(sys.stderr)
+                sys.exit(2)
 
-(opts, args) = parser.parse_args()
+            def print_help(self, fd=sys.stdout):
+                commands = StringIO()
+                self.cmdline.format_help(commands)
+                buf = StringIO()
+                # Still in 2010 Cmdline is not an object. Oh dear.
+                OptionParser.print_help(self, buf)
+                buf = buf.getvalue().replace("ENDDESC", "\n\n" + commands.getvalue()[:-1])
+                fd.write(buf)
+
+        self.parser = Parser(self, usage="usage: %prog [options] command [args]",
+                        version="%prog "+ VERSION,
+                        description="Query the Apt Xapian index.ENDDESC")
+        self.parser.add_option("-s", "--sort", help="sort by the given value, as listed in %s" % XAPIANDBVALUES)
+        self.parser.add_option("--tags", action="store_true", help="show matching tags, rather than packages")
+        self.parser.add_option("--tabcomplete", action="store_true", help="suggest words for tab completion of the current command line")
+
+        (opts, args) = self.parser.parse_args()
+
+        self.opts = opts
+        self.args = args
+
+    def do_search(self, args):
+        "search [terms]: start a new search"
+        self.db = DB()
+        self.db.set_query_args(args)
+        if self.opts.sort:
+            self.db.set_sort(self.opts.sort)
+        self.db.build_query()
+
+        self.print_matches(self.db.get_matches())
+
+        if not self.opts.tabcomplete:
+            self.db.save()
+        return 0
+
+    def do_again(self, args):
+        "again [query]: repeat the last search, possibly adding query terms"
+        self.db = DB()
+        if args:
+            self.db.set_query_args(args, secondary=True)
+        if self.opts.sort:
+            self.db.set_sort(self.opts.sort)
+        else:
+            self.db.set_sort(None)
+
+        try:
+            self.db.build_query()
+        except SavedStateError, e:
+            print >>sys.stderr, "%s: maybe you need to run '%s search' first?" % (self.name, str(e))
+            return 1
+
+        self.print_matches(self.db.get_matches(first = 0))
+
+        if not self.opts.tabcomplete:
+            self.db.save()
+        return 0
+
+    def do_more(self, args):
+        "more [count]: show more terms from the last search"
+        self.db = DB()
+        try:
+            self.db.build_query()
+        except SavedStateError, e:
+            print >>sys.stderr, "%s: maybe you need to run '%s search' first?" % (self.name, str(e))
+            return 1
+
+        count = int(args[0]) if args else 20
+        self.print_matches(self.db.get_matches(count=count))
+
+        if not self.opts.tabcomplete:
+            self.db.save()
+        return 0
+
+    def format_help(self, out):
+        print >>out, "Commands:"
+        itemlist = []
+        maxusage = 0
+        for k, v in self.__class__.__dict__.iteritems():
+            if not k.startswith("do_"): continue
+            line = self.name + " " + v.__doc__
+            usage, desc = line.split(": ", 1)
+            if len(usage) > maxusage:
+                maxusage = len(usage)
+            itemlist.append([usage, desc])
+        for usage, desc in itemlist:
+            print >>out, "  %-*.*s  %s" % (maxusage, maxusage, usage, desc)
+
+    def do_help(self, args):
+        "help: show a summary of commands"
+        self.parser.print_help()
+        return 0
+
+    def print_matches(self, matches):
+        def clean_suggestions(eset):
+            res = []
+            for r in eset:
+                res.append(self.db.unprefix(r.term))
+            res.sort()
+            return res
+
+        if self.opts.tabcomplete:
+            if self.cmd == "more":
+                pass
+            else:
+                for s in clean_suggestions(self.db.get_suggestions(count=7, filter=DB.BasicFilter())):
+                    print s
+        elif self.opts.tags:
+            facets, tags = self.db.vocabulary()
+            def describe_tag(tag):
+                f, t = tag.split("::")
+                try:
+                    fd = facets[f]["Description"].split("\n", 1)[0].strip()
+                    td = tags[tag]["Description"].split("\n", 1)[0].strip()
+                    return "%s: %s" % (fd, td)
+                except KeyError:
+                    return None
+            maxscore = None
+            for res in self.db.get_suggestions(count=20, filter=DB.TagFilter()):
+                # Normalise the score in the interval [0, 1]
+                weight = math.log(res.weight)
+                if maxscore == None: maxscore = weight
+                score = float(weight) / maxscore
+                tag = self.db.unprefix(res.term)[4:]
+                desc = describe_tag(tag)
+                if desc is None:
+                    print "%i%% %s" % (int(score * 100), tag)
+                else:
+                    print "%i%% %s -- %s" % (int(score * 100), tag, desc)
+        else:
+            est = matches.get_matches_estimated()
+            first = matches.get_firstitem()
+            count = matches.size()
+            print "%i results found." % est
+            print "Results %i-%i:" % (first + 1, first + count)
+            aptcache = apt.Cache(progress=AptSilentProgress())
+            for m in matches:
+                name = m[xapian.MSET_DOCUMENT].get_data()
+                pkg = aptcache[name]
+                if pkg.candidate:
+                    print "%i%% %s - %s" % (m[xapian.MSET_PERCENT], name, pkg.candidate.summary)
+            if first == 0:
+                sc = self.db.get_spelling_correction()
+                if sc:
+                    print "Did you mean:", sc, "?"
+                sugg = clean_suggestions(self.db.get_suggestions(count=7, filter=DB.TermFilter()))
+                print "More terms:", " ".join(sugg)
+                stags = clean_suggestions(self.db.get_suggestions(count=7, filter=DB.TagFilter()))
+                print "More tags:", " ".join([x[4:] for x in stags])
+            if first + count < est:
+                print "`%s more' will give more results" % self.name
+            if first > 0:
+                print "`%s again' will restart the search" % self.name
+
+    def perform(self):
+        self.cmd = self.args.pop(0)
+        f = getattr(self, "do_" + self.cmd, None)
+        if f is None:
+            print >>sys.stderr, "Invalid command: %s. Try one of these:" % cmd
+            self.do_help(self.args)
+            return 1
+        return f(self.args)
+
 
 from ConfigParser import RawConfigParser
 import re
@@ -245,7 +405,7 @@ class DB(object):
                 xapian.QueryParser.FLAG_WILDCARD |
                 xapian.QueryParser.FLAG_PURE_NOT |
                 xapian.QueryParser.FLAG_SPELLING_CORRECTION)
-            self.query = xapian.Query(xapian.Query.OP_OR, self.query, secondary)
+            self.query = xapian.Query(xapian.Query.OP_AND, self.query, secondary)
 
         # Build the enquire with the query
         self.enquire = xapian.Enquire(self.db)
@@ -318,137 +478,5 @@ class DB(object):
             return
         self.cache.remove_option("last", key)
 
-class Cmdline(object):
-    def __init__(self, opts):
-        self.db = DB()
-        self.name = "axi-cache"
-        self.opts = opts
-
-    def do_search(self, args):
-        "search [terms]: start a new search"
-        self.db.set_query_args(args)
-        if self.opts.sort:
-            self.db.set_sort(self.opts.sort)
-        self.db.build_query()
-
-        self.print_matches(self.db.get_matches())
-
-        if not opts.tabcomplete:
-            self.db.save()
-        return 0
-
-    def do_again(self, args):
-        "again [query]: repeat the last search, possibly adding query terms"
-        if args:
-            self.db.set_query_args(args, secondary=True)
-        if self.opts.sort:
-            self.db.set_sort(self.opts.sort)
-        else:
-            self.db.set_sort(None)
-
-        try:
-            self.db.build_query()
-        except SavedStateError, e:
-            print >>sys.stderr, "%s: maybe you need to run '%s search' first?" % (self.name, str(e))
-            return 1
-
-        self.print_matches(self.db.get_matches(first = 0))
-
-        if not opts.tabcomplete:
-            self.db.save()
-        return 0
-
-    def do_more(self, args):
-        "more [count]: show more terms from the last search"
-        try:
-            self.db.build_query()
-        except SavedStateError, e:
-            print >>sys.stderr, "%s: maybe you need to run '%s search' first?" % (self.name, str(e))
-            return 1
-
-        count = int(args[0]) if args else 20
-        self.print_matches(self.db.get_matches(count=count))
-
-        if not opts.tabcomplete:
-            self.db.save()
-        return 0
-
-    def do_help(self, args):
-        "help: show a summary of commands"
-        for k, v in self.__class__.__dict__.iteritems():
-            if not k.startswith("do_"): continue
-            print self.name, v.__doc__
-        return 0
-
-    def print_matches(self, matches):
-        def clean_suggestions(eset):
-            res = []
-            for r in eset:
-                res.append(self.db.unprefix(r.term))
-            res.sort()
-            return res
-
-        if self.opts.tabcomplete:
-            if self.cmd == "more":
-                pass
-            else:
-                for s in clean_suggestions(self.db.get_suggestions(count=7, filter=DB.BasicFilter())):
-                    print s
-        elif self.opts.tags:
-            facets, tags = self.db.vocabulary()
-            def describe_tag(tag):
-                f, t = tag.split("::")
-                try:
-                    fd = facets[f]["Description"].split("\n", 1)[0].strip()
-                    td = tags[tag]["Description"].split("\n", 1)[0].strip()
-                    return "%s: %s" % (fd, td)
-                except KeyError:
-                    return None
-            maxscore = None
-            for res in self.db.get_suggestions(count=20, filter=DB.TagFilter()):
-                # Normalise the score in the interval [0, 1]
-                weight = math.log(res.weight)
-                if maxscore == None: maxscore = weight
-                score = float(weight) / maxscore
-                tag = self.db.unprefix(res.term)[4:]
-                desc = describe_tag(tag)
-                if desc is None:
-                    print "%i%% %s" % (int(score * 100), tag)
-                else:
-                    print "%i%% %s -- %s" % (int(score * 100), tag, desc)
-        else:
-            est = matches.get_matches_estimated()
-            first = matches.get_firstitem()
-            count = matches.size()
-            print "%i results found." % est
-            print "Results %i-%i:" % (first + 1, first + count)
-            aptcache = apt.Cache(progress=AptSilentProgress())
-            for m in matches:
-                name = m[xapian.MSET_DOCUMENT].get_data()
-                pkg = aptcache[name]
-                if pkg.candidate:
-                    print "%i%% %s - %s" % (m[xapian.MSET_PERCENT], name, pkg.candidate.summary)
-            if first == 0:
-                sc = self.db.get_spelling_correction()
-                if sc:
-                    print "Did you mean:", sc, "?"
-                sugg = clean_suggestions(self.db.get_suggestions(count=7, filter=DB.TermFilter()))
-                print "More terms:", " ".join(sugg)
-                stags = clean_suggestions(self.db.get_suggestions(count=7, filter=DB.TagFilter()))
-                print "More tags:", " ".join([x[4:] for x in stags])
-            if first + count < est:
-                print "`%s more' will give more results" % self.name
-            if first > 0:
-                print "`%s again' will restart the search" % self.name
-
-    def perform(self, args):
-        self.cmd = args.pop(0)
-        f = getattr(self, "do_" + self.cmd, None)
-        if f is None:
-            print >>sys.stderr, "Invalid command: %s. Try one of these:" % cmd
-            self.do_help(args)
-            return 1
-        return f(args)
-
-ui = Cmdline(opts)
-sys.exit(ui.perform(args))
+ui = Cmdline()
+sys.exit(ui.perform())
