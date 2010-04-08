@@ -22,7 +22,6 @@
 
 # TODO:
 #  - see why spelling suggestions don't work
-#  - --tags to query tags instead of packages
 #  - save NAME  save the query to be recalled later with @NAME (or if notmuch
 #    has a syntax for saved queries, recycle it)
 
@@ -55,11 +54,13 @@ parser = Parser(usage="usage: %prog [options] command [args]",
                 version="%prog "+ VERSION,
                 description="Query the Apt Xapian index.")
 parser.add_option("-s", "--sort", help="sort by the given value, as listed in %s" % XAPIANDBVALUES)
+parser.add_option("--tags", action="store_true", help="show matching tags, rather than packages")
 
 (opts, args) = parser.parse_args()
 
 from ConfigParser import RawConfigParser
 import re
+import math
 import xapian
 import apt
 from debian import deb822
@@ -171,12 +172,19 @@ class DB(object):
                 print >>sys.stderr, "ignoring %s which seems to be corrupted" % CACHEFILE
 
         self.dirty = False
+        self.facets = None
+        self.tags = None
 
     def save(self):
         "Save the state so we find it next time"
         if self.dirty:
             self.cache.write(open(CACHEFILE, "w"))
             self.dirty = False
+
+    def vocabulary(self):
+        if self.facets is None:
+            self.facets, self.tags = readVocabulary()
+        return self.facets, self.tags
 
     def unprefix(self, term):
         "Convert DB prefixes to user prefixes"
@@ -190,7 +198,7 @@ class DB(object):
 
     def set_query_args(self, args, secondary=False):
         if any(["::" in a for a in args]):
-            facets, tags = readVocabulary()
+            facets, tags = self.vocabulary()
             if tags: 
                 # Expand tag names
                 args = ["tag:"+t if t in tags else t for t in args]
@@ -256,10 +264,11 @@ class DB(object):
             # 2. Set the cutoff as some percentage of the maximum relevance
             # 3. Set sort by the wanted value
             # 4. Perform the query
-            enquire.set_cutoff(int(self.get_cache_last("cutoff", 60)))
+            # TODO: didn't this use to work?
+            #self.enquire.set_cutoff(int(self.get_cache_last("cutoff", 60)))
 
             # Sort by the requested value
-            enquire.set_sort_by_value(values[sort])
+            self.enquire.set_sort_by_value(values[sort])
 
     def get_matches(self, first=None, count=20):
         if first is None:
@@ -272,8 +281,11 @@ class DB(object):
         return self.qp.get_corrected_query_string()
 
     def get_suggestions(self, count=10, filter=None):
-        # Compute suggestions for more terms
+        """
+        Compute suggestions for more terms
 
+        Return a Xapian ESet
+        """
         # Use the first 30 results as the key ones to use to compute relevant
         # terms
         rset = xapian.RSet()
@@ -284,11 +296,7 @@ class DB(object):
         if filter is None:
             filter = self.BasicFilter()
 
-        suggestions = []
-        for res in self.enquire.get_eset(count, rset, filter):
-            suggestions.append(self.unprefix(res.term))
-        suggestions.sort()
-        return suggestions
+        return self.enquire.get_eset(count, rset, filter)
 
     # ConfigParser access wrappers with lots of extra ifs, needed because the
     # ConfigParser API has been designed to throw exceptions in the most stupid
@@ -311,15 +319,16 @@ class DB(object):
         self.cache.remove_option("last", key)
 
 class Cmdline(object):
-    def __init__(self):
+    def __init__(self, opts):
         self.db = DB()
         self.name = "axi-cache"
+        self.opts = opts
 
-    def do_search(self, opts, args):
+    def do_search(self, args):
         "search [terms]: start a new search"
         self.db.set_query_args(args)
-        if opts.sort:
-            self.db.set_sort(opts.sort)
+        if self.opts.sort:
+            self.db.set_sort(self.opts.sort)
         self.db.build_query()
 
         self.print_matches(self.db.get_matches())
@@ -327,10 +336,14 @@ class Cmdline(object):
         self.db.save()
         return 0
 
-    def do_again(self, opts, args):
+    def do_again(self, args):
         "again [query]: repeat the last search, possibly adding query terms"
         if args:
             self.db.set_query_args(args, secondary=True)
+        if self.opts.sort:
+            self.db.set_sort(self.opts.sort)
+        else:
+            self.db.set_sort(None)
 
         try:
             self.db.build_query()
@@ -343,7 +356,7 @@ class Cmdline(object):
         self.db.save()
         return 0
 
-    def do_more(self, opts, args):
+    def do_more(self, args):
         "more [count]: show more terms from the last search"
         try:
             self.db.build_query()
@@ -357,7 +370,7 @@ class Cmdline(object):
         self.db.save()
         return 0
 
-    def do_help(self, opts, args):
+    def do_help(self, args):
         "help: show a summary of commands"
         for k, v in self.__class__.__dict__.iteritems():
             if not k.startswith("do_"): continue
@@ -365,38 +378,58 @@ class Cmdline(object):
         return 0
 
     def print_matches(self, matches):
-        est = matches.get_matches_estimated()
-        first = matches.get_firstitem()
-        count = matches.size()
-        print "%i results found." % est
-        print "Results %i-%i:" % (first + 1, first + count)
-        aptcache = apt.Cache(progress=AptSilentProgress())
-        for m in matches:
-            name = m[xapian.MSET_DOCUMENT].get_data()
-            pkg = aptcache[name]
-            if pkg.candidate:
-                print "%i%% %s - %s" % (m[xapian.MSET_PERCENT], name, pkg.candidate.summary)
-        if first == 0:
-            sc = self.db.get_spelling_correction()
-            if sc:
-                print "Did you mean:", sc
-            sugg = self.db.get_suggestions(count=7, filter=DB.TermFilter())
-            print "More terms:", " ".join(sugg)
-            stags = self.db.get_suggestions(count=7, filter=DB.TagFilter())
-            print "More tags:", " ".join([x[4:] for x in stags])
-        if first + count < est:
-            print "`%s more' will give more results" % self.name
-        if first > 0:
-            print "`%s again' will restart the search" % self.name
+        if self.opts.tags:
+            facets, tags = self.db.vocabulary()
+            maxscore = None
+            for res in self.db.get_suggestions(count=20, filter=DB.TagFilter()):
+                # Normalise the score in the interval [0, 1]
+                weight = math.log(res.weight)
+                if maxscore == None: maxscore = weight
+                score = float(weight) / maxscore
+                tag = self.db.unprefix(res.term)[4:]
+                f, t = tag.split("::")
+                fd = facets[f]["Description"].split("\n", 1)[0].strip()
+                td = tags[tag]["Description"].split("\n", 1)[0].strip()
+                print "%i%% %s -- %s: %s" % (int(score * 100), tag, fd, td)
+        else:
+            est = matches.get_matches_estimated()
+            first = matches.get_firstitem()
+            count = matches.size()
+            print "%i results found." % est
+            print "Results %i-%i:" % (first + 1, first + count)
+            aptcache = apt.Cache(progress=AptSilentProgress())
+            for m in matches:
+                name = m[xapian.MSET_DOCUMENT].get_data()
+                pkg = aptcache[name]
+                if pkg.candidate:
+                    print "%i%% %s - %s" % (m[xapian.MSET_PERCENT], name, pkg.candidate.summary)
+            if first == 0:
+                sc = self.db.get_spelling_correction()
+                if sc:
+                    print "Did you mean:", sc
+                def clean_suggestions(eset):
+                    res = []
+                    for r in eset:
+                        res.append(self.db.unprefix(r.term))
+                    res.sort()
+                    return res
+                sugg = clean_suggestions(self.db.get_suggestions(count=7, filter=DB.TermFilter()))
+                print "More terms:", " ".join(sugg)
+                stags = clean_suggestions(self.db.get_suggestions(count=7, filter=DB.TagFilter()))
+                print "More tags:", " ".join([x[4:] for x in stags])
+            if first + count < est:
+                print "`%s more' will give more results" % self.name
+            if first > 0:
+                print "`%s again' will restart the search" % self.name
 
-    def perform(self, opts, args):
+    def perform(self, args):
         cmd = args.pop(0)
         f = getattr(self, "do_" + cmd, None)
         if f is None:
             print >>sys.stderr, "Invalid command: %s. Try one of these:" % cmd
-            self.do_help(opts, args)
+            self.do_help(args)
             return 1
-        return f(opts, args)
+        return f(args)
 
-ui = Cmdline()
-sys.exit(ui.perform(opts, args))
+ui = Cmdline(opts)
+sys.exit(ui.perform(args))
