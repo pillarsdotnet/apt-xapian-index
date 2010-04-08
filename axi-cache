@@ -20,6 +20,12 @@
 # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #
 
+# TODO:
+#  - validate terms against the tag vocabulary and add tag: prefix to them
+#  - [more|again] [query]  queryparse the query and OP_OR it with the rest
+#  - see why spelling suggestions don't work
+#  - --tags to query tags instead of packages
+
 from optparse import OptionParser
 import sys
 import os, os.path
@@ -105,6 +111,20 @@ def readValueDB(pathname):
     return values
 
 class DB(object):
+    class BasicFilter(xapian.ExpandDecider):
+        def __call__(self, term):
+            if len(term) < 4: return False
+            if term.startswith("XT") or term.startswith("XS"): return True
+            return term[0].islower()
+
+    class TermFilter(xapian.ExpandDecider):
+        def __call__(self, term):
+            return term[0].islower() and len(term) > 3
+
+    class TagFilter(xapian.ExpandDecider):
+        def __call__(self, term):
+            return term.startswith("XT")
+
     def __init__(self):
         # Access the Xapian index
         self.db = xapian.Database(XAPIANDB)
@@ -138,6 +158,16 @@ class DB(object):
         if self.dirty:
             self.cache.write(open(CACHEFILE, "w"))
             self.dirty = False
+
+    def unprefix(self, term):
+        "Convert DB prefixes to user prefixes"
+        if term.startswith("XT"):
+            return "tag:" + term[2:]
+        elif term.startswith("XS"):
+            return "sec:" + term[2:]
+        elif term.startswith("XP"):
+            return "pkg:" + term[2:]
+        return term
 
     def set_query_args(self, args):
         # Build the query
@@ -174,7 +204,8 @@ class DB(object):
                 xapian.QueryParser.FLAG_LOVEHATE |
                 xapian.QueryParser.FLAG_BOOLEAN_ANY_CASE |
                 xapian.QueryParser.FLAG_WILDCARD |
-                xapian.QueryParser.FLAG_PURE_NOT)
+                xapian.QueryParser.FLAG_PURE_NOT |
+                xapian.QueryParser.FLAG_SPELLING_CORRECTION)
 
         # Build the enquire with the query
         self.enquire = xapian.Enquire(self.db)
@@ -205,6 +236,27 @@ class DB(object):
         matches = self.enquire.get_mset(first, count)
         return matches
 
+    def get_spelling_correction(self):
+        return self.qp.get_corrected_query_string()
+
+    def get_suggestions(self, count=10, filter=None):
+        # Compute suggestions for more terms
+
+        # Use the first 30 results as the key ones to use to compute relevant
+        # terms
+        rset = xapian.RSet()
+        for m in self.enquire.get_mset(0, 30):
+            rset.add_document(m[xapian.MSET_DID])
+
+        # Get results, optionally filtered
+        if filter is None:
+            filter = self.BasicFilter()
+
+        suggestions = []
+        for res in self.enquire.get_eset(count, rset, filter):
+            suggestions.append(self.unprefix(res.term))
+        suggestions.sort()
+        return suggestions
 
     # ConfigParser access wrappers with lots of extra ifs, needed because the
     # ConfigParser API has been designed to throw exceptions in the most stupid
@@ -226,20 +278,10 @@ class DB(object):
             return
         self.cache.remove_option("last", key)
 
-def print_matches(matches):
-    print "%i results found." % matches.get_matches_estimated()
-    first = matches.get_firstitem()
-    print "Results %i-%i:" % (first + 1, first + matches.size())
-    aptcache = apt.Cache(progress=AptSilentProgress())
-    for m in matches:
-        name = m[xapian.MSET_DOCUMENT].get_data()
-        pkg = aptcache[name]
-        if pkg.candidate:
-            print "%i%% %s - %s" % (m[xapian.MSET_PERCENT], name, pkg.candidate.summary)
-
 class Cmdline(object):
     def __init__(self):
         self.db = DB()
+        self.name = "axi-cache"
 
     def do_search(self, opts, args):
         "search [terms]: start a new search"
@@ -248,7 +290,7 @@ class Cmdline(object):
             self.db.set_sort(opts.sort)
         self.db.build_query()
 
-        print_matches(self.db.get_matches())
+        self.print_matches(self.db.get_matches())
 
         self.db.save()
         return 0
@@ -258,11 +300,11 @@ class Cmdline(object):
         try:
             self.db.build_query()
         except SavedStateError, e:
-            print >>sys.stderr, "%s: maybe you need to run 'axi-cache search' first?" % str(e)
+            print >>sys.stderr, "%s: maybe you need to run '%s search' first?" % (self.name, str(e))
             return 1
 
         count = int(args[0]) if args else 20
-        print_matches(self.db.get_matches(first = 0, count=count))
+        self.print_matches(self.db.get_matches(first = 0, count=count))
 
         self.db.save()
         return 0
@@ -272,11 +314,11 @@ class Cmdline(object):
         try:
             self.db.build_query()
         except SavedStateError, e:
-            print >>sys.stderr, "%s: maybe you need to run 'axi-cache search' first?" % str(e)
+            print >>sys.stderr, "%s: maybe you need to run '%s search' first?" % (self.name, str(e))
             return 1
 
         count = int(args[0]) if args else 20
-        print_matches(self.db.get_matches(count=count))
+        self.print_matches(self.db.get_matches(count=count))
 
         self.db.save()
         return 0
@@ -285,8 +327,33 @@ class Cmdline(object):
         "help: show a summary of commands"
         for k, v in self.__class__.__dict__.iteritems():
             if not k.startswith("do_"): continue
-            print "axi-cache", v.__doc__
+            print self.name, v.__doc__
         return 0
+
+    def print_matches(self, matches):
+        est = matches.get_matches_estimated()
+        first = matches.get_firstitem()
+        count = matches.size()
+        print "%i results found." % est
+        print "Results %i-%i:" % (first + 1, first + count)
+        aptcache = apt.Cache(progress=AptSilentProgress())
+        for m in matches:
+            name = m[xapian.MSET_DOCUMENT].get_data()
+            pkg = aptcache[name]
+            if pkg.candidate:
+                print "%i%% %s - %s" % (m[xapian.MSET_PERCENT], name, pkg.candidate.summary)
+        if first == 0:
+            sc = self.db.get_spelling_correction()
+            if sc:
+                print "Did you mean:", sc
+            sugg = self.db.get_suggestions(count=7, filter=DB.TermFilter())
+            print "More terms:", " ".join(sugg)
+            stags = self.db.get_suggestions(count=7, filter=DB.TagFilter())
+            print "More tags:", " ".join([x[4:] for x in stags])
+        if first + count < est:
+            print "`%s more' will give more results" % self.name
+        if first > 0:
+            print "`%s again' will restart the search" % self.name
 
     def perform(self, opts, args):
         cmd = args.pop(0)
