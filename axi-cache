@@ -55,6 +55,7 @@ parser = Parser(usage="usage: %prog [options] command [args]",
                 description="Query the Apt Xapian index.")
 parser.add_option("-s", "--sort", help="sort by the given value, as listed in %s" % XAPIANDBVALUES)
 parser.add_option("--tags", action="store_true", help="show matching tags, rather than packages")
+parser.add_option("--tabcomplete", action="store_true", help="suggest words for tab completion of the current command line")
 
 (opts, args) = parser.parse_args()
 
@@ -333,7 +334,8 @@ class Cmdline(object):
 
         self.print_matches(self.db.get_matches())
 
-        self.db.save()
+        if not opts.tabcomplete:
+            self.db.save()
         return 0
 
     def do_again(self, args):
@@ -353,7 +355,8 @@ class Cmdline(object):
 
         self.print_matches(self.db.get_matches(first = 0))
 
-        self.db.save()
+        if not opts.tabcomplete:
+            self.db.save()
         return 0
 
     def do_more(self, args):
@@ -367,7 +370,8 @@ class Cmdline(object):
         count = int(args[0]) if args else 20
         self.print_matches(self.db.get_matches(count=count))
 
-        self.db.save()
+        if not opts.tabcomplete:
+            self.db.save()
         return 0
 
     def do_help(self, args):
@@ -378,8 +382,29 @@ class Cmdline(object):
         return 0
 
     def print_matches(self, matches):
-        if self.opts.tags:
+        def clean_suggestions(eset):
+            res = []
+            for r in eset:
+                res.append(self.db.unprefix(r.term))
+            res.sort()
+            return res
+
+        if self.opts.tabcomplete:
+            if self.cmd == "more":
+                pass
+            else:
+                for s in clean_suggestions(self.db.get_suggestions(count=7, filter=DB.BasicFilter())):
+                    print s
+        elif self.opts.tags:
             facets, tags = self.db.vocabulary()
+            def describe_tag(tag):
+                f, t = tag.split("::")
+                try:
+                    fd = facets[f]["Description"].split("\n", 1)[0].strip()
+                    td = tags[tag]["Description"].split("\n", 1)[0].strip()
+                    return "%s: %s" % (fd, td)
+                except KeyError:
+                    return None
             maxscore = None
             for res in self.db.get_suggestions(count=20, filter=DB.TagFilter()):
                 # Normalise the score in the interval [0, 1]
@@ -387,10 +412,11 @@ class Cmdline(object):
                 if maxscore == None: maxscore = weight
                 score = float(weight) / maxscore
                 tag = self.db.unprefix(res.term)[4:]
-                f, t = tag.split("::")
-                fd = facets[f]["Description"].split("\n", 1)[0].strip()
-                td = tags[tag]["Description"].split("\n", 1)[0].strip()
-                print "%i%% %s -- %s: %s" % (int(score * 100), tag, fd, td)
+                desc = describe_tag(tag)
+                if desc is None:
+                    print "%i%% %s" % (int(score * 100), tag)
+                else:
+                    print "%i%% %s -- %s" % (int(score * 100), tag, desc)
         else:
             est = matches.get_matches_estimated()
             first = matches.get_firstitem()
@@ -407,12 +433,6 @@ class Cmdline(object):
                 sc = self.db.get_spelling_correction()
                 if sc:
                     print "Did you mean:", sc
-                def clean_suggestions(eset):
-                    res = []
-                    for r in eset:
-                        res.append(self.db.unprefix(r.term))
-                    res.sort()
-                    return res
                 sugg = clean_suggestions(self.db.get_suggestions(count=7, filter=DB.TermFilter()))
                 print "More terms:", " ".join(sugg)
                 stags = clean_suggestions(self.db.get_suggestions(count=7, filter=DB.TagFilter()))
@@ -423,8 +443,8 @@ class Cmdline(object):
                 print "`%s again' will restart the search" % self.name
 
     def perform(self, args):
-        cmd = args.pop(0)
-        f = getattr(self, "do_" + cmd, None)
+        self.cmd = args.pop(0)
+        f = getattr(self, "do_" + self.cmd, None)
         if f is None:
             print >>sys.stderr, "Invalid command: %s. Try one of these:" % cmd
             self.do_help(args)
