@@ -152,7 +152,7 @@ class Cmdline(object):
             res = []
             for r in eset:
                 res.append(self.db.unprefix(r.term))
-            res.sort()
+            #res.sort()
             return res
 
         if self.opts.tabcomplete:
