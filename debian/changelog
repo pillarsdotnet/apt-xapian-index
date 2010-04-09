@@ -1,3 +1,10 @@
+apt-xapian-index (0.27) unstable; urgency=low
+
+  * Added axi-cache to search the index
+  * Add spellchecking information to the database
+
+ -- Enrico Zini <enrico@debian.org>  Fri, 09 Apr 2010 18:40:01 +0200
+
 apt-xapian-index (0.26) unstable; urgency=low
 
   * Use the new module name for python-debian. Closes: #573935
