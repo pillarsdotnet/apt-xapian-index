@@ -79,7 +79,10 @@ class Cmdline(object):
     def do_search(self, args):
         "search [terms]: start a new search"
         self.db = DB()
-        self.db.set_query_args(args)
+        if self.opts.tabcomplete == "partial" and self.args:
+            self.db.set_query_args(args[:-1])
+        else:
+            self.db.set_query_args(args)
         if self.opts.sort:
             self.db.set_sort(self.opts.sort)
         self.db.build_query()
@@ -93,7 +96,9 @@ class Cmdline(object):
     def do_again(self, args):
         "again [query]: repeat the last search, possibly adding query terms"
         self.db = DB()
-        if args:
+        if self.opts.tabcomplete == "partial" and self.args:
+            self.db.set_query_args(args[:-1], secondary=True)
+        else:
             self.db.set_query_args(args, secondary=True)
         if self.opts.sort:
             self.db.set_sort(self.opts.sort)
@@ -160,7 +165,7 @@ class Cmdline(object):
                 pass
             else:
                 if self.opts.tabcomplete == "partial":
-                    prefix = self.args[-1]
+                    prefix = self.args[-1] if self.args else None
                 else:
                     prefix = None
                 for s in clean_suggestions(self.db.get_suggestions(count=10, filter=DB.BasicFilter(stemmer=self.db.stem, exclude=self.args, prefix=prefix))):
