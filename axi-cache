@@ -93,6 +93,13 @@ class Cmdline(object):
     def complete_search(self):
         self.db = DB()
         if self.opts.tabcomplete == "partial" and self.args:
+            if len(self.args) == 1:
+                # Simple prefix search
+                for term in self.db.db.allterms(self.args[0]):
+                    print term.term
+                for term in self.db.db.allterms("XT" + self.args[0]):
+                    print term.term[2:]
+                return 0
             self.db.set_query_args(self.args[:-1])
         else:
             self.db.set_query_args(self.args)
@@ -177,20 +184,17 @@ class Cmdline(object):
         return res
 
     def print_completions(self, matches):
-        if self.cmd == "more":
-            pass
+        if self.opts.tabcomplete == "partial":
+            prefix = self.args[-1] if self.args else None
+            exclude = self.args[:-1]
         else:
-            if self.opts.tabcomplete == "partial":
-                prefix = self.args[-1] if self.args else None
-                exclude = self.args[:-1]
+            prefix = None
+            exclude = self.args
+        for s in self.clean_suggestions(self.db.get_suggestions(count=10, filter=DB.BasicFilter(stemmer=self.db.stem, exclude=exclude, prefix=prefix))):
+            if s.startswith("tag:"):
+                print s[4:]
             else:
-                prefix = None
-                exclude = self.args
-            for s in self.clean_suggestions(self.db.get_suggestions(count=10, filter=DB.BasicFilter(stemmer=self.db.stem, exclude=exclude, prefix=prefix))):
-                if s.startswith("tag:"):
-                    print s[4:]
-                else:
-                    print s
+                print s
 
     def print_matches(self, matches):
         if self.opts.tags:
