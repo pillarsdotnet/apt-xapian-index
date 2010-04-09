@@ -37,12 +37,12 @@ _axi_cache() {
             if [[ "$cur" == -* ]]; then
                 COMPREPLY=( $(compgen -W "--sort --tags" -- "$cur") )
             else
-                if [ "$prev" != "$cmd" ]; then
-                    if [ -z "$cur" ]; then
+                if [ -n "$cur" ]; then
+                    #unset COMP_WORDS[$COMP_CWORD]
+                    COMPREPLY=( $(compgen -W "$(${COMP_WORDS[@]} --tabcomplete=partial)" -- "$cur") )
+                else
+                    if [ "$prev" != "$cmd" ]; then
                         COMPREPLY=( $(compgen -W "$(${COMP_WORDS[@]} --tabcomplete=plain)" -- "$cur") )
-                    else
-                        #unset COMP_WORDS[$COMP_CWORD]
-                        COMPREPLY=( $(compgen -W "$(${COMP_WORDS[@]} --tabcomplete=partial)" -- "$cur") )
                     fi
                 fi
             fi
