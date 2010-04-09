@@ -182,9 +182,11 @@ class Cmdline(object):
         else:
             if self.opts.tabcomplete == "partial":
                 prefix = self.args[-1] if self.args else None
+                exclude = self.args[:-1]
             else:
                 prefix = None
-            for s in self.clean_suggestions(self.db.get_suggestions(count=10, filter=DB.BasicFilter(stemmer=self.db.stem, exclude=self.args, prefix=prefix))):
+                exclude = self.args
+            for s in self.clean_suggestions(self.db.get_suggestions(count=10, filter=DB.BasicFilter(stemmer=self.db.stem, exclude=exclude, prefix=prefix))):
                 if s.startswith("tag:"):
                     print s[4:]
                 else:
