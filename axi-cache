@@ -335,7 +335,13 @@ class DB(object):
             self.prefix = prefix
         def __call__(self, term):
             if len(term) < 4: return False
-            if self.prefix is not None and not term.startswith(self.prefix): return False
+            if self.prefix is not None:
+                # Skip leading uppercase chars
+                t = term
+                while t and t[0].isupper():
+                    t = t[1:]
+                if not t.startswith(self.prefix):
+                    return False
             if self.stem(term) in self.exclude: return False
             if term.startswith("XT") or term.startswith("XS"): return True
             return term[0].islower()
