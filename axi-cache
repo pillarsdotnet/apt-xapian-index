@@ -209,7 +209,7 @@ class Cmdline(object):
                 print "`%s again' will restart the search" % self.name
 
     def perform(self):
-        self.cmd = self.args.pop(0)
+        self.cmd = "help" if not self.args else self.args.pop(0)
         f = getattr(self, "do_" + self.cmd, None)
         if f is None:
             print >>sys.stderr, "Invalid command: %s. Try one of these:" % cmd
