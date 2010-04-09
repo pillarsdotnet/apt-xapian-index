@@ -219,7 +219,7 @@ class Cmdline(object):
         self.cmd = "help" if not self.args else self.args.pop(0)
         f = getattr(self, "do_" + self.cmd, None)
         if f is None:
-            print >>sys.stderr, "Invalid command: %s. Try one of these:" % cmd
+            print >>sys.stderr, "Invalid command: `%s'.\n" % self.cmd
             self.do_help(self.args)
             return 1
         return f(self.args)
