@@ -79,10 +79,7 @@ class Cmdline(object):
     def do_search(self, args):
         "search [terms]: start a new search"
         self.db = DB()
-        if self.opts.tabcomplete == "partial" and self.args:
-            self.db.set_query_args(args[:-1])
-        else:
-            self.db.set_query_args(args)
+        self.db.set_query_args(args)
         if self.opts.sort:
             self.db.set_sort(self.opts.sort)
         self.db.build_query()
@@ -93,13 +90,20 @@ class Cmdline(object):
             self.db.save()
         return 0
 
+    def complete_search(self):
+        self.db = DB()
+        if self.opts.tabcomplete == "partial" and self.args:
+            self.db.set_query_args(self.args[:-1])
+        else:
+            self.db.set_query_args(self.args)
+        self.db.build_query()
+        self.print_completions(self.db.get_matches())
+        return 0
+
     def do_again(self, args):
         "again [query]: repeat the last search, possibly adding query terms"
         self.db = DB()
-        if self.opts.tabcomplete == "partial" and self.args:
-            self.db.set_query_args(args[:-1], secondary=True)
-        else:
-            self.db.set_query_args(args, secondary=True)
+        self.db.set_query_args(args, secondary=True)
         if self.opts.sort:
             self.db.set_sort(self.opts.sort)
         else:
@@ -115,6 +119,19 @@ class Cmdline(object):
 
         if not self.opts.tabcomplete:
             self.db.save()
+        return 0
+
+    def complete_again(self):
+        self.db = DB()
+        if self.opts.tabcomplete == "partial" and self.args:
+            self.db.set_query_args(self.args[:-1], secondary=True)
+        else:
+            self.db.set_query_args(self.args, secondary=True)
+        try:
+            self.db.build_query()
+        except SavedStateError, e:
+            return 0
+        self.print_completions(self.db.get_matches(first = 0))
         return 0
 
     def do_more(self, args):
@@ -152,28 +169,29 @@ class Cmdline(object):
         self.parser.print_help()
         return 0
 
-    def print_matches(self, matches):
-        def clean_suggestions(eset):
-            res = []
-            for r in eset:
-                res.append(self.db.unprefix(r.term))
-            #res.sort()
-            return res
+    def clean_suggestions(self, eset):
+        res = []
+        for r in eset:
+            res.append(self.db.unprefix(r.term))
+        #res.sort()
+        return res
 
-        if self.opts.tabcomplete:
-            if self.cmd == "more":
-                pass
+    def print_completions(self, matches):
+        if self.cmd == "more":
+            pass
+        else:
+            if self.opts.tabcomplete == "partial":
+                prefix = self.args[-1] if self.args else None
             else:
-                if self.opts.tabcomplete == "partial":
-                    prefix = self.args[-1] if self.args else None
+                prefix = None
+            for s in self.clean_suggestions(self.db.get_suggestions(count=10, filter=DB.BasicFilter(stemmer=self.db.stem, exclude=self.args, prefix=prefix))):
+                if s.startswith("tag:"):
+                    print s[4:]
                 else:
-                    prefix = None
-                for s in clean_suggestions(self.db.get_suggestions(count=10, filter=DB.BasicFilter(stemmer=self.db.stem, exclude=self.args, prefix=prefix))):
-                    if s.startswith("tag:"):
-                        print s[4:]
-                    else:
-                        print s
-        elif self.opts.tags:
+                    print s
+
+    def print_matches(self, matches):
+        if self.opts.tags:
             facets, tags = self.db.vocabulary()
             def describe_tag(tag):
                 f, t = tag.split("::")
@@ -211,9 +229,9 @@ class Cmdline(object):
                 sc = self.db.get_spelling_correction()
                 if sc:
                     print "Did you mean:", sc, "?"
-                sugg = clean_suggestions(self.db.get_suggestions(count=7, filter=DB.TermFilter(stemmer=self.db.stem, exclude=self.args)))
+                sugg = self.clean_suggestions(self.db.get_suggestions(count=7, filter=DB.TermFilter(stemmer=self.db.stem, exclude=self.args)))
                 print "More terms:", " ".join(sugg)
-                stags = clean_suggestions(self.db.get_suggestions(count=7, filter=DB.TagFilter()))
+                stags = self.clean_suggestions(self.db.get_suggestions(count=7, filter=DB.TagFilter()))
                 print "More tags:", " ".join([x[4:] for x in stags])
             if first + count < est:
                 print "`%s more' will give more results" % self.name
@@ -222,12 +240,18 @@ class Cmdline(object):
 
     def perform(self):
         self.cmd = "help" if not self.args else self.args.pop(0)
-        f = getattr(self, "do_" + self.cmd, None)
-        if f is None:
-            print >>sys.stderr, "Invalid command: `%s'.\n" % self.cmd
-            self.do_help(self.args)
-            return 1
-        return f(self.args)
+        if self.opts.tabcomplete is not None:
+            f = getattr(self, "complete_" + self.cmd, None)
+            if f is None:
+                return 0
+            return f()
+        else:
+            f = getattr(self, "do_" + self.cmd, None)
+            if f is None:
+                print >>sys.stderr, "Invalid command: `%s'.\n" % self.cmd
+                self.do_help(self.args)
+                return 1
+            return f(self.args)
 
 
 from ConfigParser import RawConfigParser
@@ -505,5 +529,6 @@ class DB(object):
             return
         self.cache.remove_option("last", key)
 
-ui = Cmdline()
-sys.exit(ui.perform())
+if __name__ == "__main__":
+    ui = Cmdline()
+    sys.exit(ui.perform())
