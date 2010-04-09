@@ -160,7 +160,10 @@ class Cmdline(object):
                 pass
             else:
                 for s in clean_suggestions(self.db.get_suggestions(count=7, filter=DB.BasicFilter(exclude=self.args))):
-                    print s
+                    if s.startswith("tag:"):
+                        print s[4:]
+                    else:
+                        print s
         elif self.opts.tags:
             facets, tags = self.db.vocabulary()
             def describe_tag(tag):
