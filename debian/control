@@ -4,6 +4,7 @@ Priority: optional
 Maintainer: Enrico Zini <enrico@debian.org>
 Build-Depends: debhelper (>= 5.0.0), cdbs
 Build-Depends-Indep: help2man, python
+ , bash-completion (>= 1:1.0-1~)
 Standards-Version: 3.8.4.0
 Vcs-Git: git://git.debian.org/git/collab-maint/apt-xapian-index.git
 Vcs-Browser: http://git.debian.org/?p=collab-maint/apt-xapian-index.git

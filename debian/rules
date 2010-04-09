@@ -15,6 +15,7 @@ install/apt-xapian-index::
 	# Install the plugins
 	install -o root -g root -m 755 -d debian/$(cdbs_curpkg)/usr/share/apt-xapian-index/plugins
 	install -o root -g root -m 644 plugins/*.py debian/$(cdbs_curpkg)/usr/share/apt-xapian-index/plugins/
+	dh_bash-completion
 
 clean::
 	find . -name "*.pyc" -delete
