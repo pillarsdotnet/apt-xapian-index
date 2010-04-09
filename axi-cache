@@ -356,12 +356,16 @@ class DB(object):
             return "pkg:" + term[2:]
         return term
 
+    def is_tag(self, t):
+        return self.db.term_exists("XT" + t)
+
     def set_query_args(self, args, secondary=False):
-        if any(["::" in a for a in args]):
-            facets, tags = self.vocabulary()
-            if tags: 
-                # Expand tag names
-                args = ["tag:"+t if t in tags else t for t in args]
+        def term_or_tag(t):
+            if "::" in t and self.is_tag(t):
+                return "tag:" + t
+            else:
+                return t
+        args = map(term_or_tag, args)
         self.set_query_string(" ".join(args), secondary=secondary)
 
     def set_query_string(self, q, secondary=False):
