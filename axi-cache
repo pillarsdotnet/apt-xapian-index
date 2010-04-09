@@ -69,7 +69,7 @@ class Cmdline(object):
                         description="Query the Apt Xapian index.ENDDESC")
         self.parser.add_option("-s", "--sort", help="sort by the given value, as listed in %s" % XAPIANDBVALUES)
         self.parser.add_option("--tags", action="store_true", help="show matching tags, rather than packages")
-        self.parser.add_option("--tabcomplete", action="store_true", help="suggest words for tab completion of the current command line")
+        self.parser.add_option("--tabcomplete", action="store", metavar="TYPE", help="suggest words for tab completion of the current command line (type is 'plain' or 'partial')")
 
         (opts, args) = self.parser.parse_args()
 
@@ -159,7 +159,11 @@ class Cmdline(object):
             if self.cmd == "more":
                 pass
             else:
-                for s in clean_suggestions(self.db.get_suggestions(count=7, filter=DB.BasicFilter(stemmer=self.db.stem, exclude=self.args))):
+                if self.opts.tabcomplete == "partial":
+                    prefix = self.args[-1]
+                else:
+                    prefix = None
+                for s in clean_suggestions(self.db.get_suggestions(count=10, filter=DB.BasicFilter(stemmer=self.db.stem, exclude=self.args, prefix=prefix))):
                     if s.startswith("tag:"):
                         print s[4:]
                     else:
@@ -295,12 +299,14 @@ def readVocabulary():
 
 class DB(object):
     class BasicFilter(xapian.ExpandDecider):
-        def __init__(self, stemmer=None, exclude=None):
+        def __init__(self, stemmer=None, exclude=None, prefix=None):
             super(DB.BasicFilter, self).__init__()
             self.stem = stemmer if stemmer else lambda x:x
             self.exclude = set([self.stem(x) for x in exclude]) if exclude else set()
+            self.prefix = prefix
         def __call__(self, term):
             if len(term) < 4: return False
+            if self.prefix is not None and not term.startswith(self.prefix): return False
             if self.stem(term) in self.exclude: return False
             if term.startswith("XT") or term.startswith("XS"): return True
             return term[0].islower()
