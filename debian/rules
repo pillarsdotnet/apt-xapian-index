@@ -7,6 +7,7 @@ RELEASE_PACKAGE=apt-xapian-index
 
 build/apt-xapian-index::
 	help2man --section=8 --no-info ./update-apt-xapian-index > update-apt-xapian-index.8
+	help2man --section=1 --no-info ./axi-cache > axi-cache.1
 
 install/apt-xapian-index::
 	# Install the executable
@@ -17,7 +18,7 @@ install/apt-xapian-index::
 
 clean::
 	find . -name "*.pyc" -delete
-	rm -f update-apt-xapian-index.8
+	rm -f update-apt-xapian-index.8 axi-cache.8
 
 vercheck:
 	debian/vercheck > /dev/null
