@@ -359,7 +359,7 @@ class Cmdline(object):
         self.parser.add_option("-s", "--sort", help="sort by the given value, as listed in %s" % XAPIANDBVALUES)
         self.parser.add_option("--tags", action="store_true", help="show matching tags, rather than packages")
         self.parser.add_option("--tabcomplete", action="store", metavar="TYPE", help="suggest words for tab completion of the current command line (type is 'plain' or 'partial')")
-        self.parser.add_option("--res", action="store_true", help="use 'show --res' to limit tab completion to only the packages from the last search results")
+        self.parser.add_option("--last", action="store_true", help="use 'show --last' to limit tab completion to only the packages from the last search results")
 
         (opts, args) = self.parser.parse_args()
 
@@ -474,7 +474,7 @@ class Cmdline(object):
             blacklist = set(self.args)
             partial = None
 
-        if self.opts.res:
+        if self.opts.last:
             # Expand from output of last query
             try:
                 self.db.build_query()
