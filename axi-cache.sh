@@ -47,18 +47,12 @@ _axi_cache() {
                 fi
             fi
             ;;
-	show)
-            if [[ "$cur" == -* ]]; then
-                COMPREPLY=
+        show)
+            if [ -n "$cur" ]; then
+                #unset COMP_WORDS[$COMP_CWORD]
+                COMPREPLY=( $(compgen -W "$(${COMP_WORDS[@]} --tabcomplete=partial)" -- "$cur") )
             else
-                if [ -n "$cur" ]; then
-                    #unset COMP_WORDS[$COMP_CWORD]
-                    COMPREPLY=( $(compgen -W "$(${COMP_WORDS[@]} --tabcomplete=partial)" -- "$cur") )
-                else
-                    if [ "$prev" != "$cmd" ]; then
-                        COMPREPLY=( $(compgen -W "$(${COMP_WORDS[@]} --tabcomplete=plain)" -- "$cur") )
-                    fi
-                fi
+                COMPREPLY=( $(compgen -W "$(${COMP_WORDS[@]} --tabcomplete=plain)" -- "$cur") )
             fi
             ;;
         *)
