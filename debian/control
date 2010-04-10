@@ -9,6 +9,7 @@ Build-Depends-Indep: help2man, python
 Standards-Version: 3.8.4.0
 Vcs-Git: git://git.debian.org/git/collab-maint/apt-xapian-index.git
 Vcs-Browser: http://git.debian.org/?p=collab-maint/apt-xapian-index.git
+Homepage: http://www.enricozini.org/sw/apt-xapian-index/
 
 Package: apt-xapian-index
 Architecture: all
