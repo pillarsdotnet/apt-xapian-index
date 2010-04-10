@@ -359,6 +359,7 @@ class Cmdline(object):
         self.parser.add_option("-s", "--sort", help="sort by the given value, as listed in %s" % XAPIANDBVALUES)
         self.parser.add_option("--tags", action="store_true", help="show matching tags, rather than packages")
         self.parser.add_option("--tabcomplete", action="store", metavar="TYPE", help="suggest words for tab completion of the current command line (type is 'plain' or 'partial')")
+        self.parser.add_option("--res", action="store_true", help="limit tab completion to packages from the last search results only")
 
         (opts, args) = self.parser.parse_args()
 
@@ -430,6 +431,20 @@ class Cmdline(object):
         self.print_completions(self.db.get_matches(first = 0))
         return 0
 
+    def do_last(self, args):
+        "last [count]: show the last results again"
+        self.db = DB()
+        try:
+            self.db.build_query()
+        except SavedStateError, e:
+            print >>sys.stderr, "%s: maybe you need to run '%s search' first?" % (self.name, str(e))
+            return 1
+
+        count = int(args[0]) if args else 20
+        first = int(self.db.get_cache_last("lastfirst", 0))
+        self.print_matches(self.db.get_matches(first=first, count=count))
+        return 0
+
     def do_more(self, args):
         "more [count]: show more terms from the last search"
         self.db = DB()
@@ -459,20 +474,21 @@ class Cmdline(object):
             blacklist = set(self.args)
             partial = None
 
-        if partial is None:
+        if self.opts.res:
             # Expand from output of last query
             try:
                 self.db.build_query()
                 first = int(self.db.get_cache_last("lastfirst", 0))
                 for m in self.db.get_matches(first = first):
                     pkg = m[xapian.MSET_DOCUMENT].get_data()
+                    if partial is not None and not pkg.startswith(partial): continue
                     if pkg not in blacklist:
                         print pkg
             except SavedStateError, e:
                 return 0
         else:
             # Prefix expand
-            for term in self.db.db.allterms("XP" + partial):
+            for term in self.db.db.allterms("XP" + (partial or "")):
                 pkg = term.term[2:]
                 if pkg not in blacklist:
                     print pkg
