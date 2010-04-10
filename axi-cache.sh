@@ -48,11 +48,15 @@ _axi_cache() {
             fi
             ;;
         show)
-            if [ -n "$cur" ]; then
-                #unset COMP_WORDS[$COMP_CWORD]
-                COMPREPLY=( $(compgen -W "$(${COMP_WORDS[@]} --tabcomplete=partial)" -- "$cur") )
+            if [[ "$cur" == -* ]]; then
+                COMPREPLY=( $(compgen -W "--last" -- "$cur") )
             else
-                COMPREPLY=( $(compgen -W "$(${COMP_WORDS[@]} --tabcomplete=plain)" -- "$cur") )
+                if [ -n "$cur" ]; then
+                    #unset COMP_WORDS[$COMP_CWORD]
+                    COMPREPLY=( $(compgen -W "$(${COMP_WORDS[@]} --tabcomplete=partial)" -- "$cur") )
+                else
+                    COMPREPLY=( $(compgen -W "$(${COMP_WORDS[@]} --tabcomplete=plain)" -- "$cur") )
+                fi
             fi
             ;;
         *)
