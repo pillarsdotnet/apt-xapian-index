@@ -284,6 +284,7 @@ if not helponly:
         def get_matches(self, first=None, count=20):
             if first is None:
                 first = int(self.get_cache_last("skip", 0))
+            self.set_cache_last("lastfirst", first)
             self.set_cache_last("skip", first + count)
             matches = self.enquire.get_mset(first, count)
             return matches
@@ -443,6 +444,38 @@ class Cmdline(object):
 
         if not self.opts.tabcomplete:
             self.db.save()
+        return 0
+
+    def do_show(self, args):
+        "show pkgname[s]: show package details"
+        os.execvp("/usr/bin/apt-cache", ["apt-cache", "show"] + args)
+
+    def complete_show(self):
+        self.db = DB()
+        if self.opts.tabcomplete == "partial" and self.args:
+            blacklist = set(self.args[:-1])
+            partial = self.args[-1]
+        else:
+            blacklist = set(self.args)
+            partial = None
+
+        if partial is None:
+            # Expand from output of last query
+            try:
+                self.db.build_query()
+                first = int(self.db.get_cache_last("lastfirst", 0))
+                for m in self.db.get_matches(first = first):
+                    pkg = m[xapian.MSET_DOCUMENT].get_data()
+                    if pkg not in blacklist:
+                        print pkg
+            except SavedStateError, e:
+                return 0
+        else:
+            # Prefix expand
+            for term in self.db.db.allterms("XP" + partial):
+                pkg = term.term[2:]
+                if pkg not in blacklist:
+                    print pkg
         return 0
 
     def format_help(self, out):

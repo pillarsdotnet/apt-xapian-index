@@ -1,8 +1,9 @@
 apt-xapian-index (0.28) unstable; urgency=low
 
   * Added Homepage: field
+  * Implemented axi-cache show and its completion
 
- -- Enrico Zini <enrico@debian.org>  Sat, 10 Apr 2010 16:11:03 +0200
+ -- Enrico Zini <enrico@debian.org>  Sat, 10 Apr 2010 16:11:26 +0200
 
 apt-xapian-index (0.27) unstable; urgency=low
 
