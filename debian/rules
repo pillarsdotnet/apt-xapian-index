@@ -16,6 +16,12 @@ install/apt-xapian-index::
 	# Install the plugins
 	install -o root -g root -m 755 -d debian/$(cdbs_curpkg)/usr/share/apt-xapian-index/plugins
 	install -o root -g root -m 644 plugins/*.py debian/$(cdbs_curpkg)/usr/share/apt-xapian-index/plugins/
+	# Install the dbus stuff
+	install -o root -g root -m 755 update-apt-xapian-index-dbus debian/$(cdbs_curpkg)/usr/share/apt-xapian-index
+	install -o root -g root -m 644 data/org.debian.AptXapianIndex.conf debian/$(cdbs_curpkg)/etc/dbus-1/system.d
+	install -o root -g root -m 644 data/org.debian.AptXapianIndex.service debian/$(cdbs_curpkg)/usr/share/dbus-1/system-services/org.debian.AptXapianIndex.service
+	install -o root -g root -m 644 data/org.debian.aptxapianindex.policy debian/$(cdbs_curpkg)/usr/share/polkit-1/actions
+	# Install bash completion
 	dh_bash-completion
 
 clean::
