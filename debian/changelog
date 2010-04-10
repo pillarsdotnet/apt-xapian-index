@@ -2,8 +2,9 @@ apt-xapian-index (0.28) unstable; urgency=low
 
   * Added Homepage: field
   * Implemented axi-cache show and David provided its completion
+  * Allow to run via dbus (Thanks to Michael Vogt)
 
- -- Enrico Zini <enrico@debian.org>  Sat, 10 Apr 2010 16:11:26 +0200
+ -- Enrico Zini <enrico@debian.org>  Sat, 10 Apr 2010 17:51:06 +0200
 
 apt-xapian-index (0.27) unstable; urgency=low
 
