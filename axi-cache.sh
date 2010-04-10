@@ -23,7 +23,7 @@ _axi_cache() {
 
     case "$prev" in
         *axi-cache*)
-            COMPREPLY=( $(compgen -W "help more search again" -- "$cur") )
+            COMPREPLY=( $(compgen -W "help more search show again" -- "$cur") )
             return 0
             ;;
         --sort)
