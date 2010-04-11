@@ -1,3 +1,9 @@
+apt-xapian-index (0.29) unstable; urgency=low
+
+  * axi-cache: don't die horribly if a package exists in a-x-i but not in apt
+
+ -- Enrico Zini <enrico@debian.org>  Sun, 11 Apr 2010 09:21:41 +0200
+
 apt-xapian-index (0.28) unstable; urgency=low
 
   * Added Homepage: field

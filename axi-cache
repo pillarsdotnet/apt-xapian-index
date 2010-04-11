@@ -29,7 +29,7 @@ from cStringIO import StringIO
 import sys
 import os, os.path
 
-VERSION="0.28"
+VERSION="0.29"
 
 # Setup configuration
 XAPIANDBPATH = os.environ.get("AXI_DB_PATH", "/var/lib/apt-xapian-index")
@@ -565,9 +565,14 @@ class Cmdline(object):
             aptcache = apt.Cache(progress=AptSilentProgress())
             for m in matches:
                 name = m[xapian.MSET_DOCUMENT].get_data()
-                pkg = aptcache[name]
-                if pkg.candidate:
+                try:
+                    pkg = aptcache[name]
+                except KeyError:
+                    pkg = None
+                if pkg is not None and pkg.candidate:
                     print "%i%% %s - %s" % (m[xapian.MSET_PERCENT], name, pkg.candidate.summary)
+                else:
+                    print "%i%% %s - (unknown by apt)" % (m[xapian.MSET_PERCENT], name)
             if first == 0:
                 sc = self.db.get_spelling_correction()
                 if sc:
