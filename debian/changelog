@@ -1,3 +1,9 @@
+apt-xapian-index (0.30) unstable; urgency=low
+
+  * axi-cache: fix behaviour of again with no parameters
+
+ -- Enrico Zini <enrico@debian.org>  Mon, 12 Apr 2010 16:18:31 +0200
+
 apt-xapian-index (0.29) unstable; urgency=low
 
   * axi-cache: don't die horribly if a package exists in a-x-i but not in apt

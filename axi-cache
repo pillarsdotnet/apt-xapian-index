@@ -248,7 +248,7 @@ if not helponly:
                     xapian.QueryParser.FLAG_SPELLING_CORRECTION)
 
             secondary = self.get_cache_last("secondary query", None)
-            if secondary is not None:
+            if secondary:
                 secondary = self.qp.parse_query(secondary,
                     xapian.QueryParser.FLAG_BOOLEAN |
                     xapian.QueryParser.FLAG_LOVEHATE |
