@@ -158,7 +158,7 @@ if not helponly:
 
             # Build query parser
             self.qp = xapian.QueryParser()
-            self.qp.set_default_op(xapian.Query.OP_OR)
+            self.qp.set_default_op(xapian.Query.OP_AND)
             self.qp.set_database(self.db)
             self.qp.set_stemmer(self.stem)
             self.qp.set_stemming_strategy(xapian.QueryParser.STEM_SOME)
