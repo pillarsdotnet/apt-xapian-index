@@ -29,7 +29,7 @@ from cStringIO import StringIO
 import sys
 import os, os.path
 
-VERSION="0.29"
+VERSION="0.31"
 
 # Setup configuration
 XAPIANDBPATH = os.environ.get("AXI_DB_PATH", "/var/lib/apt-xapian-index")
