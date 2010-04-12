@@ -1,5 +1,6 @@
 apt-xapian-index (0.30) unstable; urgency=low
 
+  [ Enrico Zini ]
   * axi-cache: fix behaviour of again with no parameters
   * axi-cache: AND terms by default instead of OR
   * axi-cache: remove AND, OR and NOT from partial expressions when providing
@@ -12,7 +13,10 @@ apt-xapian-index (0.30) unstable; urgency=low
   * axi-cache: implemented showsrc
   * axi-cache: implemented depends, rdepends, policy, madison 
 
- -- Enrico Zini <enrico@debian.org>  Mon, 12 Apr 2010 16:52:19 +0200
+  [ David Paleino ]
+  * axi-cache.sh: move common "else" clause out of the last case..esac
+
+ -- David Paleino <dapal@debian.org>  Mon, 12 Apr 2010 18:37:53 +0200
 
 apt-xapian-index (0.29) unstable; urgency=low
 

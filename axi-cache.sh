@@ -36,30 +36,26 @@ _axi_cache() {
         search|again)
             if [[ "$cur" == -* ]]; then
                 COMPREPLY=( $(compgen -W "--sort --tags" -- "$cur") )
-            else
-                if [ -n "$cur" ]; then
-                    #unset COMP_WORDS[$COMP_CWORD]
-                    COMPREPLY=( $(compgen -W "$(${COMP_WORDS[@]} --tabcomplete=partial)" -- "$cur") )
-                else
-                    COMPREPLY=( $(compgen -W "$(${COMP_WORDS[@]} --tabcomplete=plain)" -- "$cur") )
-                fi
+                return 0
             fi
             ;;
         show|showpkg|showsrc|depends|rdepends|policy|madison)
             if [[ "$cur" == -* ]]; then
                 COMPREPLY=( $(compgen -W "--last" -- "$cur") )
-            else
-                if [ -n "$cur" ]; then
-                    #unset COMP_WORDS[$COMP_CWORD]
-                    COMPREPLY=( $(compgen -W "$(${COMP_WORDS[@]} --tabcomplete=partial)" -- "$cur") )
-                else
-                    COMPREPLY=( $(compgen -W "$(${COMP_WORDS[@]} --tabcomplete=plain)" -- "$cur") )
-                fi
+                return 0
             fi
             ;;
         *)
+            return 0
             ;;
     esac
+
+    if [ -n "$cur" ]; then
+        #unset COMP_WORDS[$COMP_CWORD]
+        COMPREPLY=( $(compgen -W "$(${COMP_WORDS[@]} --tabcomplete=partial)" -- "$cur") )
+    else
+        COMPREPLY=( $(compgen -W "$(${COMP_WORDS[@]} --tabcomplete=plain)" -- "$cur") )
+    fi
 
     return 0
 } &&
