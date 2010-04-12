@@ -45,7 +45,7 @@ _axi_cache() {
                 fi
             fi
             ;;
-        show|showpkg)
+        show|showpkg|showsrc)
             if [[ "$cur" == -* ]]; then
                 COMPREPLY=( $(compgen -W "--last" -- "$cur") )
             else

@@ -518,6 +518,12 @@ class Cmdline(object):
 
     complete_showpkg = complete_show
 
+    def do_showsrc(self, args):
+        "showsrc pkgname[s]: show corresponding source package details"
+        os.execvp("/usr/bin/apt-cache", ["apt-cache", "showsrc"] + args)
+
+    complete_showsrc = complete_show
+
     def format_help(self, out):
         print >>out, "Commands:"
         itemlist = []
