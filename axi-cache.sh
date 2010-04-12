@@ -23,7 +23,7 @@ _axi_cache() {
 
     case "$prev" in
         *axi-cache*)
-            COMPREPLY=( $(compgen -W "help more search show again" -- "$cur") )
+            COMPREPLY=( $(compgen -W "help more search show again showpkg showsrc depends rdepends policy madison" -- "$cur") )
             return 0
             ;;
         --sort)
@@ -45,7 +45,7 @@ _axi_cache() {
                 fi
             fi
             ;;
-        show|showpkg|showsrc)
+        show|showpkg|showsrc|depends|rdepends|policy|madison)
             if [[ "$cur" == -* ]]; then
                 COMPREPLY=( $(compgen -W "--last" -- "$cur") )
             else
