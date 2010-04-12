@@ -2,8 +2,14 @@ apt-xapian-index (0.30) unstable; urgency=low
 
   * axi-cache: fix behaviour of again with no parameters
   * axi-cache: AND terms by default instead of OR
+  * axi-cache: remove AND, OR and NOT from partial expressions when providing
+    tab completion candidates
+  * axi-cache: suggest tags from a preset list of facets when completing
+    "axi-cache search "
+  * axi-cache: when completing "axi-cache again " suggest context-sensitive
+    terms from the previous "search" query
 
- -- Enrico Zini <enrico@debian.org>  Mon, 12 Apr 2010 16:21:56 +0200
+ -- Enrico Zini <enrico@debian.org>  Mon, 12 Apr 2010 16:39:29 +0200
 
 apt-xapian-index (0.29) unstable; urgency=low
 

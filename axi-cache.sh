@@ -41,9 +41,7 @@ _axi_cache() {
                     #unset COMP_WORDS[$COMP_CWORD]
                     COMPREPLY=( $(compgen -W "$(${COMP_WORDS[@]} --tabcomplete=partial)" -- "$cur") )
                 else
-                    if [ "$prev" != "$cmd" ]; then
-                        COMPREPLY=( $(compgen -W "$(${COMP_WORDS[@]} --tabcomplete=plain)" -- "$cur") )
-                    fi
+                    COMPREPLY=( $(compgen -W "$(${COMP_WORDS[@]} --tabcomplete=plain)" -- "$cur") )
                 fi
             fi
             ;;

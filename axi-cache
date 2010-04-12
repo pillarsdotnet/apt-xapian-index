@@ -331,6 +331,8 @@ if not helponly:
             self.cache.remove_option("last", key)
 
 class Cmdline(object):
+    BOOLWORDS = set(["and", "or", "not"])
+
     def __init__(self):
         self.name = "axi-cache"
 
@@ -366,6 +368,18 @@ class Cmdline(object):
         self.opts = opts
         self.args = args
 
+    def tabcomplete_query_args(self):
+        if self.opts.tabcomplete == "partial" and self.args:
+            queryargs = self.args[:-1]
+            partial = self.args[-1]
+        else:
+            queryargs = self.args
+            partial = None
+        # Remove trailing boolean terms
+        while queryargs and queryargs[-1].lower() in self.BOOLWORDS:
+            queryargs = queryargs[:-1]
+        return queryargs, partial
+
     def do_search(self, args):
         "search [terms]: start a new search"
         self.db = DB()
@@ -382,17 +396,23 @@ class Cmdline(object):
 
     def complete_search(self):
         self.db = DB()
-        if self.opts.tabcomplete == "partial" and self.args:
-            if len(self.args) == 1:
-                # Simple prefix search
-                for term in self.db.db.allterms(self.args[0]):
-                    print term.term
-                for term in self.db.db.allterms("XT" + self.args[0]):
+        if self.opts.tabcomplete == "partial" and len(self.args) == 1:
+            # Simple prefix search
+            for term in self.db.db.allterms(self.args[0]):
+                print term.term
+            for term in self.db.db.allterms("XT" + self.args[0]):
+                print term.term[2:]
+            return 0
+        elif self.opts.tabcomplete == "plain" and not self.args:
+            # Show a preset list of tags
+            for facet in ["interface", "role", "use", "works-with"]:
+                for term in self.db.db.allterms("XT" + facet + "::"):
                     print term.term[2:]
-                return 0
-            self.db.set_query_args(self.args[:-1])
+            return 0
         else:
-            self.db.set_query_args(self.args)
+            # Context-sensitive hints
+            qargs, partial = self.tabcomplete_query_args()
+            self.db.set_query_args(qargs)
         self.db.build_query()
         self.print_completions(self.db.get_matches())
         return 0
@@ -420,10 +440,8 @@ class Cmdline(object):
 
     def complete_again(self):
         self.db = DB()
-        if self.opts.tabcomplete == "partial" and self.args:
-            self.db.set_query_args(self.args[:-1], secondary=True)
-        else:
-            self.db.set_query_args(self.args, secondary=True)
+        qargs, partial = self.tabcomplete_query_args()
+        self.db.set_query_args(qargs, secondary=True)
         try:
             self.db.build_query()
         except SavedStateError, e:
@@ -527,6 +545,7 @@ class Cmdline(object):
         else:
             prefix = None
             exclude = self.args
+        exclude = [x for x in exclude if x.lower() not in self.BOOLWORDS]
         for s in self.clean_suggestions(self.db.get_suggestions(count=10, filter=DB.BasicFilter(stemmer=self.db.stem, exclude=exclude, prefix=prefix))):
             if s.startswith("tag:"):
                 print s[4:]
