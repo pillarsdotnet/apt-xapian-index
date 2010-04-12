@@ -15,8 +15,9 @@ apt-xapian-index (0.30) unstable; urgency=low
 
   [ David Paleino ]
   * axi-cache.sh: move common "else" clause out of the last case..esac
+  * debian/rules: set COLUMNS envvar when calling help2man (Closes: #577525)
 
- -- David Paleino <dapal@debian.org>  Mon, 12 Apr 2010 18:37:53 +0200
+ -- David Paleino <dapal@debian.org>  Mon, 12 Apr 2010 20:15:24 +0200
 
 apt-xapian-index (0.29) unstable; urgency=low
 
