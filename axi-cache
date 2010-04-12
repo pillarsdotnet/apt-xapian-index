@@ -512,6 +512,12 @@ class Cmdline(object):
                     print pkg
         return 0
 
+    def do_showpkg(self, args):
+        "showpkg pkgname[s]: show package details"
+        os.execvp("/usr/bin/apt-cache", ["apt-cache", "showpkg"] + args)
+
+    complete_showpkg = complete_show
+
     def format_help(self, out):
         print >>out, "Commands:"
         itemlist = []
