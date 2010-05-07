@@ -20,7 +20,7 @@ if [ -x $CMD ]
 then
 	if [ -x $IONICE ]
 	then
-		nice $IONICE -c3 $CMD --update --quiet
+		nice $IONICE -c 3 $CMD --update --quiet
 	else
 		nice $CMD --update --quiet
 	fi

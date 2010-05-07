@@ -1,11 +1,16 @@
 apt-xapian-index (0.31) UNRELEASED; urgency=low
 
+  [ David Paleino ]
   * debian/rules: set COLUMNS envvar when calling help2man (Closes: #577525)
   * debian/cron.weekly:
     - pass --update to update-apt-xapian-index, try to be less
       invasive during background runs (LP: #363695)
     - don't run the indexer when on battery power
   * axi-cache, update-xapian-index: update version number
+
+  [ Axel Rutz ]
+  * debian/cron.weekly:
+    - inserted missing space in 'ionice -c 3'
 
  -- David Paleino <dapal@debian.org>  Sat, 17 Apr 2010 08:09:20 +0200
 
