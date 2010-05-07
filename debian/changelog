@@ -11,6 +11,7 @@ apt-xapian-index (0.31) UNRELEASED; urgency=low
   [ Axel Rutz ]
   * debian/cron.weekly:
     - inserted missing space in 'ionice -c 3'
+    - give the indexer maximum niceness (LP: #363695)
 
  -- David Paleino <dapal@debian.org>  Sat, 17 Apr 2010 08:09:20 +0200
 
