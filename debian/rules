@@ -10,7 +10,7 @@ PFX=$(CURDIR)/debian/apt-xapian-index
 override_dh_auto_build:
 	dh_auto_build
 	help2man --section=8 --no-info ./update-apt-xapian-index > update-apt-xapian-index.8
-	help2man --section=1 --no-info ./axi-cache > axi-cache.1
+	COLUMNS=200 help2man --section=1 --no-info ./axi-cache > axi-cache.1
 
 override_dh_auto_install:
 	dh_auto_install
