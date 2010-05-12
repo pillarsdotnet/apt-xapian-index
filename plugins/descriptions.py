@@ -23,8 +23,8 @@ class Descriptions:
         the timestamp shows that this plugin is currently not needed, then the
         long initialisation can just be skipped.
         """
-        file = apt_pkg.config.find_file("Dir::Cache::pkgcache")
-        return dict(timestamp = os.path.getmtime(file))
+        fname = apt_pkg.config.find_file("Dir::Cache::pkgcache")
+        return dict(timestamp = os.path.getmtime(fname))
 
     def init(self, info, progress):
         """
@@ -109,4 +109,5 @@ def init():
     """
     Create and return the plugin object.
     """
+    apt_pkg.init_config()
     return Descriptions()

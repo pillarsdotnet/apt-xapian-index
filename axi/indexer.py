@@ -1,3 +1,24 @@
+# -*- coding: utf-8 -*-
+#
+# axi/indexer.py - apt-xapian-index indexer
+#
+# Copyright (C) 2007--2010  Enrico Zini <enrico@debian.org>
+#
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 2 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program; if not, write to the Free Software
+# Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+#
+
 import axi
 import sys
 import os
@@ -292,6 +313,19 @@ class Indexer(object):
                 # If that path already exists, but is not a directory, also fail
                 raise
 
+    def _test_wrap_apt_cache(self, wrapper):
+        """
+        Wrap the apt-cache in some proxy object.
+
+        This is used to give tests some control over the apt cache results
+        """
+        if self.apt_cache is not None:
+            raise RuntimeError("the cache has already been instantiated")
+        # Instantiate the cache
+        self.aptcache()
+        # Wrap it
+        self.apt_cache = wrapper(self.apt_cache)
+
     def aptcache(self):
         if not self.apt_cache:
             #import warnings
@@ -480,7 +514,7 @@ class Indexer(object):
         infd = open(fname)
         # Get file size to compute progress
         total = os.fstat(infd.fileno())[6]
-        for pkg in deb822.Deb822.iter_paragraphs(infd):
+        for idx, pkg in enumerate(deb822.Deb822.iter_paragraphs(infd)):
             # Print approximate progress by checking the current read position
             # against the file size
             if total > 0 and idx % 200 == 0:
