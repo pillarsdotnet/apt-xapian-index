@@ -30,22 +30,25 @@ import xapian
 import shutil
 import itertools
 import time
+import re
 import cPickle as pickle
+
+APTLISTDIR="/var/lib/apt/lists"
 
 class Addon:
     """
     Indexer plugin wrapper
     """
-    def __init__(self, file):
-        self.filename = os.path.basename(file)
+    def __init__(self, fname, **kw):
+        self.filename = os.path.basename(fname)
         self.name = os.path.splitext(self.filename)[0]
         oldpath = sys.path
         try:
-            sys.path.append(os.path.dirname(file))
-            self.module = imp.load_source("axi.plugin_" + self.name, file)
+            sys.path.append(os.path.dirname(fname))
+            self.module = imp.load_source("axi.plugin_" + self.name, fname)
         finally:
             sys.path = oldpath
-        self.obj = self.module.init()
+        self.obj = self.module.init(**kw)
         if self.obj:
             self.info = self.obj.info()
 
@@ -303,6 +306,16 @@ class Indexer(object):
         self.ds_timestamp = 0
         # Apt cache instantiated on demand
         self.apt_cache = None
+        # Languages we index
+        self.langs = set()
+
+        # Look for files like: ftp.uk.debian.org_debian_dists_sid_main_i18n_Translation-it
+        # And extract the language code at the end
+        tfile = re.compile(r"_i18n_Translation-([^-]+)$")
+        for f in os.listdir(APTLISTDIR):
+            mo = tfile.search(f)
+            if not mo: continue
+            self.langs.add(urllib.unquote(mo.group(1)))
 
         # Create the database directory if missing
         try:
@@ -386,9 +399,11 @@ class Indexer(object):
         childProgress = ClientProgress(self.progress)
         childProgress.loop()
 
-    def readPlugins(self):
+    def readPlugins(self, **kw):
         """
-        Read the addons, in sorted order
+        Read the addons, in sorted order.
+
+        Pass all the keyword args to the plugin init
         """
         self.addons = []
         for fname in sorted(os.listdir(axi.PLUGINDIR)):
@@ -397,7 +412,7 @@ class Indexer(object):
             fullname = os.path.join(axi.PLUGINDIR, fname)
             if not os.path.isfile(fullname): continue
             self.progress.verbose("Reading plugin %s." % fullname)
-            addon = Addon(fullname)
+            addon = Addon(fullname, **kw)
             if addon.obj != None:
                 self.addons.append(addon)
 
@@ -415,7 +430,7 @@ class Indexer(object):
         #values = readValueDB(VALUESCONF, progress)
 
         # Read the addons, in sorted order
-        self.readPlugins()
+        self.readPlugins(langs=self.langs)
 
         # Ensure that we have something to do
         if len(self.addons) == 0:

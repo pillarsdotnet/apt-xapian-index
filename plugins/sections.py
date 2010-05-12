@@ -80,7 +80,7 @@ class Sections:
         if sec:
             document.add_term("XS"+sec)
 
-def init():
+def init(**kw):
     """
     Create and return the plugin object.
     """

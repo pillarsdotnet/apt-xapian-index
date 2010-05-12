@@ -76,9 +76,14 @@ class Template:
 
 
 
-def init():
+def init(**kw):
     """
     Create and return the plugin object.
+
+    Keyword arguments can hold various kind of information passed by the
+    indexer. Currently documented is:
+
+     - langs: sequence of languages for which we are building the index
 
     Return None here to disable this plugin.
     """

@@ -128,7 +128,7 @@ class TranslatedDescriptions:
         for i in self.indexers:
             i.index(document)
 
-def init():
+def init(**kw):
     """
     Create and return the plugin object.
     """

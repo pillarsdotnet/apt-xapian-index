@@ -105,7 +105,7 @@ class Debtags:
         for tag in self.db.tags_of_package(pkg["Package"]):
             document.add_term("XT"+tag)
 
-def init():
+def init(**kw):
     """
     Create and return the plugin object.
     """

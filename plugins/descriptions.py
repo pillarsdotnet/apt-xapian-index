@@ -105,7 +105,7 @@ class Descriptions:
         self.indexer.index_text_without_positions(pkg["Package"])
         self.indexer.index_text_without_positions(pkg["Description"])
 
-def init():
+def init(**kw):
     """
     Create and return the plugin object.
     """

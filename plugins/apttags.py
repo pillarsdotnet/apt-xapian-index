@@ -126,7 +126,7 @@ class AptTags:
             return
 
 
-def init():
+def init(**kw):
     """
     Create and return the plugin object.
     """
