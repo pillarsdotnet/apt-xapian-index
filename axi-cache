@@ -29,13 +29,11 @@ from optparse import OptionParser
 from cStringIO import StringIO
 import sys
 import os, os.path
+import axi
 
-VERSION="0.30"
+VERSION="0.31"
 
 # Setup configuration
-XAPIANDBPATH = os.environ.get("AXI_DB_PATH", "/var/lib/apt-xapian-index")
-XAPIANDB = XAPIANDBPATH + "/index"
-XAPIANDBVALUES = XAPIANDBPATH + "/values"
 DEBTAGS_VOCABULARY = "/var/lib/debtags/vocabulary"
 
 #XDG_CONFIG_HOME = os.environ.get("XDG_CONFIG_HOME", os.expanduser("~/.config"))
@@ -153,7 +151,7 @@ if not helponly:
 
         def __init__(self):
             # Access the Xapian index
-            self.db = xapian.Database(XAPIANDB)
+            self.db = xapian.Database(axi.XAPIANINDEX)
 
             self.stem = xapian.Stem("english")
 
@@ -267,7 +265,7 @@ if not helponly:
 
             sort = self.get_cache_last("sort")
             if sort is not None:
-                values = readValueDB(XAPIANDBVALUES)
+                values = readValueDB(axi.XAPIANDBVALUES)
 
                 # If we don't sort by relevance, we need to specify a cutoff in order to
                 # remove poor results from the output
@@ -361,7 +359,7 @@ class Cmdline(object):
         self.parser = Parser(self, usage="usage: %prog [options] command [args]",
                         version="%prog "+ VERSION,
                         description="Query the Apt Xapian index.ENDDESC")
-        self.parser.add_option("-s", "--sort", help="sort by the given value, as listed in %s" % XAPIANDBVALUES)
+        self.parser.add_option("-s", "--sort", help="sort by the given value, as listed in %s" % axi.XAPIANDBVALUES)
         self.parser.add_option("--tags", action="store_true", help="show matching tags, rather than packages")
         self.parser.add_option("--tabcomplete", action="store", metavar="TYPE", help="suggest words for tab completion of the current command line (type is 'plain' or 'partial')")
         self.parser.add_option("--last", action="store_true", help="use 'show --last' to limit tab completion to only the packages from the last search results")
