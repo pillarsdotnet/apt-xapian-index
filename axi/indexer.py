@@ -464,11 +464,12 @@ class Indexer(object):
 
         # Build the value database
         self.progress.verbose("Aggregating value information.")
-        values_seq = 1
-        self.values = dict(version=0)
-        self.values_desc = dict(version="package version")
+        # Read existing value database to keep ids stable in a system
+        self.values, self.values_desc = axi.readValueDB(quiet=True)
+        values_seq = max(self.values.values()) + 1
         for addon in self.addons:
             for v in addon.info.get("values", []):
+                if v['name'] in self.values: continue
                 self.values[v['name']] = values_seq
                 values_seq += 1
                 self.values_desc[v['name']] = v['desc']
