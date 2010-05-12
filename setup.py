@@ -20,7 +20,7 @@ setup(name='apt-xapian-index',
       ],
       license='GPL',
       platforms='any',
-#     packages=['axi'],
+      packages=['axi'],
 #     py_modules=[''],
       scripts=['update-apt-xapian-index', 'axi-cache'],
      )

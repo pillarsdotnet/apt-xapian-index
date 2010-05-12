@@ -1,0 +1,751 @@
+import axi
+import sys
+import os
+import glob
+import imp
+import socket, errno
+import fcntl
+import textwrap
+import xapian
+import shutil
+import itertools
+import time
+import cPickle as pickle
+
+class Addon:
+    """
+    Indexer plugin wrapper
+    """
+    def __init__(self, file):
+        self.name = os.path.basename(file)
+        self.name = os.path.splitext(self.name)[0]
+        self.filename = os.path.basename(file)
+        self.module = imp.load_source(self.name, file)
+        self.obj = self.module.init()
+        if self.obj:
+            self.info = self.obj.info()
+
+    def send_extra_info(self, **kw):
+        func = getattr(self.obj, "send_extra_info", None)
+        if func is not None:
+            func(**kw)
+
+class Progress:
+    """
+    Normal progress report to stdout
+    """
+    def __init__(self):
+        self.task = None
+        self.halfway = False
+        self.is_verbose = False
+    def begin(self, task):
+        self.task = task
+        print "%s..." % self.task,
+        sys.stdout.flush()
+        self.halfway = True
+    def progress(self, percent):
+        print "\r%s... %d%%" % (self.task, percent),
+        sys.stdout.flush()
+        self.halfway = True
+    def end(self):
+        print "\r%s: done.  " % self.task
+        self.halfway = False
+    def verbose(self, *args):
+        if not self.is_verbose: return
+        if self.halfway:
+            print
+        print " ".join(args)
+        self.halfway = False
+    def notice(self, *args):
+        if self.halfway:
+            print
+        print >>sys.stderr, " ".join(args)
+        self.halfway = False
+    def warning(self, *args):
+        if self.halfway:
+            print
+        print >>sys.stderr, " ".join(args)
+        self.halfway = False
+    def error(self, *args):
+        if self.halfway:
+            print
+        print >>sys.stderr, " ".join(args)
+        self.halfway = False
+
+class BatchProgress:
+    """
+    Machine readable progress report
+    """
+    def __init__(self):
+        self.task = None
+    def begin(self, task):
+        self.task = task
+        print "begin: %s\n" % self.task,
+        sys.stdout.flush()
+    def progress(self, percent):
+        print "progress: %d/100\n" % percent,
+        sys.stdout.flush()
+    def end(self):
+        print "done: %s\n" % self.task
+        sys.stdout.flush()
+    def verbose(self, *args):
+        print "verbose: %s" % (" ".join(args))
+        sys.stdout.flush()
+    def notice(self, *args):
+        print "notice: %s" % (" ".join(args))
+        sys.stdout.flush()
+    def warning(self, *args):
+        print "warning: %s" % (" ".join(args))
+        sys.stdout.flush()
+    def error(self, *args):
+        print "error: %s" % (" ".join(args))
+        sys.stdout.flush()
+
+class SilentProgress:
+    """
+    Quiet progress report
+    """
+    def begin(self, task):
+        pass
+    def progress(self, percent):
+        pass
+    def end(self):
+        pass
+    def verbose(self, *args):
+        pass
+    def notice(self, *args):
+        pass
+    def warning(self, *args):
+        print >>sys.stderr, " ".join(args)
+    def error(self, *args):
+        print >>sys.stderr, " ".join(args)
+
+class ClientProgress:
+    """
+    Client-side progress report, reporting progress from another running
+    indexer
+    """
+    def __init__(self, progress):
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.sock.settimeout(None)
+        self.sock.connect(axi.XAPIANDBUPDATESOCK)
+        self.progress = progress
+
+    def loop(self):
+        hasBegun = False
+        while True:
+            msg = self.sock.recv(4096)
+            try:
+                args = pickle.loads(msg)
+            except EOFError:
+                progress.error("The other update has stopped")
+                return
+            action = args[0]
+            args = args[1:]
+            if action == "begin":
+                progress.begin(*args)
+                hasBegun = True
+            elif action == "progress":
+                if not hasBegun:
+                    progress.begin(args[0])
+                    hasBegun = True
+                progress.progress(*args[1:])
+            elif action == "end":
+                if not hasBegun:
+                    progress.begin(args[0])
+                    hasBegun = True
+                progress.end(*args[1:])
+            elif action == "verbose":
+                progress.verbose(*args)
+            elif action == "notice":
+                progress.notice(*args)
+            elif action == "error":
+                progress.error(*args)
+            elif action == "alldone":
+                break
+            else:
+                progress.error("unknown action '%s' from other update-apt-xapian-index.  Arguments: '%s'" % (action, ", ".join(map(repr, args))))
+
+
+class ServerSenderProgress:
+    """
+    Server endpoint for client-server progress report
+    """
+    def __init__(self, sock, task = None):
+        self.sock = sock
+        self.task = task
+    def __del__(self):
+        self._send(pickle.dumps(("alldone",)))
+    def _send(self, text):
+        try:
+            self.sock.send(text)
+        except:
+            pass
+    def begin(self, task):
+        self.task = task
+        self._send(pickle.dumps(("begin", self.task)))
+    def progress(self, percent):
+        self._send(pickle.dumps(("progress", self.task, percent)))
+    def end(self):
+        self._send(pickle.dumps(("end", self.task)))
+    def verbose(self, *args):
+        self._send(pickle.dumps(("verbose",) + args))
+    def notice(self, *args):
+        self._send(pickle.dumps(("notice",) + args))
+    def warning(self, *args):
+        self._send(pickle.dumps(("warning",) + args))
+    def error(self, *args):
+        self._send(pickle.dumps(("error",) + args))
+
+class ServerProgress:
+    """
+    Send progress report to any progress object, as well as to client indexers
+    """
+    def __init__(self, mine):
+        self.task = None
+        self.proxied = [mine]
+        self.sockfile = axi.XAPIANDBUPDATESOCK
+        try:
+            os.unlink(self.sockfile)
+        except OSError:
+            pass
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        self.sock.bind(axi.XAPIANDBUPDATESOCK)
+        self.sock.setblocking(False)
+        self.sock.listen(5)
+        # Disallowing unwanted people to mess with the file is automatic, as
+        # the socket has the ownership of the user we're using, and people
+        # can't connect to it unless they can write to it
+    def __del__(self):
+        self.sock.close()
+        os.unlink(self.sockfile)
+    def _check(self):
+        try:
+            sock = self.sock.accept()[0]
+            self.proxied.append(ServerSenderProgress(sock, self.task))
+        except socket.error, e:
+            if e.args[0] != errno.EAGAIN:
+                raise
+        pass
+    def begin(self, task):
+        self._check()
+        self.task = task
+        for x in self.proxied: x.begin(task)
+    def progress(self, percent):
+        self._check()
+        for x in self.proxied: x.progress(percent)
+    def end(self):
+        self._check()
+        for x in self.proxied: x.end()
+    def verbose(self, *args):
+        self._check()
+        for x in self.proxied: x.verbose(*args)
+    def notice(self, *args):
+        self._check()
+        for x in self.proxied: x.notice(*args)
+    def warning(self, *args):
+        self._check()
+        for x in self.proxied: x.warning(*args)
+    def error(self, *args):
+        self._check()
+        for x in self.proxied: x.error(*args)
+
+
+class ExecutionTime(object):
+    """
+    Helper that can be used in with statements to have a simple
+    measure of the timing of a particular block of code, e.g.
+    with ExecutionTime("db flush"):
+        db.flush()
+    """
+    import time
+    def __init__(self, info=""):
+        self.info = info
+    def __enter__(self):
+        self.now = time.time()
+    def __exit__(self, type, value, stack):
+        print "%s: %s" % (self.info, time.time() - self.now)
+
+class Indexer(object):
+    """
+    The indexer
+    """
+    def __init__(self, progress, quietapt=False):
+        self.progress = progress
+        self.quietapt = quietapt
+        self.verbose = getattr(progress, "is_verbose", False)
+        # Timestamp of the most recent data source
+        self.ds_timestamp = 0
+        # Apt cache instantiated on demand
+        self.apt_cache = None
+
+        # Create the database directory if missing
+        try:
+            # Try to create it anyway
+            os.mkdir(axi.XAPIANDBPATH)
+        except OSError, e:
+            if e.errno != errno.EEXIST:
+                # If we got an error besides path already existing, fail
+                raise
+            elif not os.path.isdir(axi.XAPIANDBPATH):
+                # If that path already exists, but is not a directory, also fail
+                raise
+
+    def aptcache(self):
+        if not self.apt_cache:
+            #import warnings
+            ## Yes, apt, thanks, I know, the api isn't stable, thank you so very much
+            ##warnings.simplefilter('ignore', FutureWarning)
+            #warnings.filterwarnings("ignore","apt API not stable yet")
+            import apt
+            #warnings.resetwarnings()
+
+            if self.quietapt:
+                class AptSilentProgress(apt.progress.text.OpProgress) :
+                    def __init__(self): 
+                        pass
+                    def done(self):
+                        pass
+                    def update(self,percent):
+                        pass
+                aptprogress = AptSilentProgress()
+            else:
+                aptprogress = None
+
+            # memonly=True: force apt to not write a pkgcache.bin
+            self.apt_cache = apt.Cache(memonly=True, progress=aptprogress)
+        return self.apt_cache
+
+    def lock(self):
+        """
+        Lock the session to prevent further updates.
+
+        @returns
+          True if the session is locked
+          False if another indexer is running
+        """
+        # Lock the session so that we prevent concurrent updates
+        lockfd = os.open(axi.XAPIANDBLOCK, os.O_RDWR | os.O_CREAT)
+        lockpyfd = os.fdopen(lockfd)
+        try:
+            fcntl.lockf(lockpyfd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            # Wrap the current progress with the server sender
+            self.progress = ServerProgress(self.progress)
+            return True
+        except IOError, e:
+            if e.errno == errno.EACCES or e.errno == errno.EAGAIN:
+                return False
+            else:
+                raise
+
+    def slave(self):
+        """
+        Attach to a running indexer and report its progress.
+
+        Return when the other indexer has finished.
+        """
+        progress.notice("Another update is already running: showing its progress.")
+        childProgress = ClientProgress(self.progress)
+        childProgress.loop()
+
+    def readPlugins(self):
+        """
+        Read the addons, in sorted order
+        """
+        self.addons = []
+        for file in sorted(glob.glob(axi.PLUGINDIR+"/*.py")):
+            self.progress.verbose("Reading plugin %s." % file)
+            # Skip non-files and hidden files
+            if not os.path.isfile(file) or file[0] == '.':
+                continue;
+            addon = Addon(file)
+            if addon.obj != None:
+                self.addons.append(addon)
+
+    def setupIndexing(self, force=False):
+        """
+        Setup indexing: read plugins, check timestamps...
+
+        @param force: if True, reindex also if the index is up to date
+
+        @return:
+          True if there is something to index
+          False if there is no need of indexing
+        """
+        # Read values database
+        #values = readValueDB(VALUESCONF, progress)
+
+        # Read the addons, in sorted order
+        self.readPlugins()
+
+        # Ensure that we have something to do
+        if len(self.addons) == 0:
+            self.progress.notice("No indexing plugins found in %s" % axi.PLUGINDIR)
+            return False
+
+        # Get the most recent modification timestamp of the data sources
+        self.ds_timestamp = max([x.info['timestamp'] for x in self.addons])
+
+        # Get the timestamp of the last database update
+        try:
+            if os.path.exists(axi.XAPIANDBSTAMP):
+                cur_timestamp = os.path.getmtime(axi.XAPIANDBSTAMP)
+            else:
+                cur_timestamp = 0
+        except OSError, e:
+            cur_timestamp = 0
+            self.progress.notice("Reading current timestamp failed: %s. Assuming the index has not been created yet." % e)
+
+        if self.verbose:
+            self.progress.verbose("Most recent dataset:    %s." % time.ctime(self.ds_timestamp))
+            self.progress.verbose("Most recent update for: %s." % time.ctime(cur_timestamp))
+
+        # See if we need an update
+        if self.ds_timestamp <= cur_timestamp:
+            if force:
+                self.progress.notice("The index %s is up to date, but rebuilding anyway as requested." % axi.XAPIANDBPATH)
+            else:
+                self.progress.notice("The index %s is up to date" % axi.XAPIANDBPATH)
+                return False
+
+        # Build the value database
+        self.progress.verbose("Aggregating value information.")
+        values_seq = 1
+        self.values = dict(version=0)
+        self.values_desc = dict(version="package version")
+        for addon in self.addons:
+            for v in addon.info.get("values", []):
+                self.values[v['name']] = values_seq
+                values_seq += 1
+                self.values_desc[v['name']] = v['desc']
+
+        # Tell the addons to do the long initialisation bits
+        self.progress.verbose("Initializing plugins.")
+        for addon in self.addons:
+            addon.obj.init(dict(values = self.values), self.progress)
+
+        return True
+
+    def get_document_from_apt(self, pkg):
+        """
+        Get a xapian.Document for the given apt package record
+        """
+        document = xapian.Document()
+        # The document data is the package name
+        document.set_data(pkg.name)
+        # add information about the version of the package in slot 0
+        document.add_value(0, pkg.candidate.version)
+        # Index the package name with a special prefix, to be able to find this
+        # document by exact package name match
+        document.add_term("XP"+pkg.name)
+        # Have all the various plugins index their things
+        for addon in self.addons:
+            addon.obj.index(document, pkg)
+        return document
+
+    def get_document_from_deb822(self, pkg):
+        """
+        Get a xapian.Document for the given deb822 package record
+        """
+        document = xapian.Document()
+
+        # The document data is the package name
+        document.set_data(pkg["Package"])
+        # add information about the version of the package in slot 0
+        document.add_value(0, pkg["Version"])
+        # Index the package name with a special prefix, to be able to find this
+        # document by exact package name match
+        document.add_term("XP"+pkg["Package"])
+        # Have all the various plugins index their things
+        for addon in self.addons:
+            addon.obj.indexDeb822(document, pkg)
+        return document
+
+    def gen_documents_apt(self):
+        """
+        Generate Xapian documents from an apt cache
+        """
+        cache = self.aptcache()
+        count = len(cache)
+        for idx, pkg in enumerate(cache):
+            if not pkg.candidate:
+                continue
+            # Print progress
+            if idx % 200 == 0: self.progress.progress(100*idx/count)
+            yield self.get_document_from_apt(pkg)
+
+    def gen_documents_deb822(self, fname):
+        from debian import deb822
+        infd = open(fname)
+        # Get file size to compute progress
+        total = os.fstat(infd.fileno())[6]
+        for pkg in deb822.Deb822.iter_paragraphs(infd):
+            # Print approximate progress by checking the current read position
+            # against the file size
+            if total > 0 and idx % 200 == 0:
+                cur = infd.tell()
+                self.progress.progress(100*cur/total)
+            yield self.get_document_from_deb822(pkg)
+
+    def compareCacheToDb(self, cache, db):
+        """
+        Compare the apt cache to the database and return dicts
+        of the form (pkgname, docid) for the following states:
+
+        unchanged - no new version since the last update
+        outdated - a new version since the last update
+        obsolete - no longer in the apt cache
+        """
+        unchanged = {}
+        outdated = {}
+        obsolete = {}
+        self.progress.begin("Reading Xapian index")
+        count = db.get_doccount()
+        for (idx, m) in enumerate(db.postlist("")):
+            if idx % 5000 == 0: self.progress.progress(100*idx/count)
+            doc = db.get_document(m.docid)
+            pkg = doc.get_data()
+            # this will return '' if there is no value 0, which is fine because it
+            # will fail the comparison with the candidate version causing a reindex
+            dbver = doc.get_value(0)
+            # check if the package no longer exists
+            if not cache.has_key(pkg) or not cache[pkg].candidate:
+                obsolete[pkg] = m.docid
+            # check if we have a new version, we do not have to delete
+            # the record,
+            elif cache[pkg].candidate.version != dbver:
+                outdated[pkg] = m.docid
+            # its a valid package and we know about it already
+            else:
+                unchanged[pkg] = m.docid
+        self.progress.end()
+        return unchanged, outdated, obsolete
+
+    def updateIndex(self, pathname):
+        """
+        Update the index
+        """
+        db = xapian.WritableDatabase(pathname, xapian.DB_CREATE_OR_OPEN)
+        cache = self.aptcache()
+        count = len(cache)
+
+        unchanged, outdated, obsolete = self.compareCacheToDb(cache, db)
+        self.progress.verbose("Unchanged versions: %s, oudated version: %s, "
+                         "obsolete versions: %s" % (len(unchanged),
+                                                    len(outdated),
+                                                    len(obsolete)))
+
+        self.progress.begin("Updating Xapian index")
+        for a in self.addons: a.send_extra_info(db=db, aptcache=cache)
+        for idx, pkg in enumerate(cache):
+            if idx % 1000 == 0: self.progress.progress(100*idx/count)
+            if not pkg.candidate:
+                continue
+            if pkg.name in unchanged:
+                continue
+            elif pkg.name in outdated:
+                # update the existing
+                db.replace_document(outdated[pkg.name], self.get_document_from_apt(pkg))
+            else:
+                # add the new ones
+                db.add_document(self.get_document_from_apt(pkg))
+
+        # and remove the obsoletes
+        for docid in obsolete.values():
+            db.delete_document(docid)
+
+        # finished
+        db.flush()
+        self.progress.end()
+        return True
+
+    def buildIndex(self, pathname, documents, addoninfo={}):
+        """
+        Create a new Xapian index with the content provided by the addons
+        """
+        self.progress.begin("Rebuilding Xapian index")
+
+        # Create a new Xapian index
+        db = xapian.WritableDatabase(pathname, xapian.DB_CREATE_OR_OVERWRITE)
+        # It seems to be faster without transactions, at the moment
+        #db.begin_transaction(False)
+
+        for a in self.addons: a.send_extra_info(db=db)
+
+        # Add all generated documents to the index
+        for doc in documents:
+            db.add_document(doc)
+
+        #db.commit_transaction();
+        db.flush()
+        self.progress.end()
+
+    def incrementalUpdate(self):
+        index = os.path.join(os.path.abspath(axi.XAPIANDBPATH), "index")
+        if not os.path.exists(index):
+            # Do not write out an index pointer file here, otherwise we point
+            # clients to a nonexisting index
+            dbkind = "auto"
+            dbpath = index+ ".1"
+            has_index = False
+        else:
+            (dbkind, dbpath) = open(index).readline().split()
+            has_index = True
+        res = self.updateIndex(dbpath)
+        if not res:
+            sys.exit(1)
+        if not has_index:
+            f=open(index, "w")
+            f.write("%s %s" % (dbkind, dbpath))
+            f.close()
+        # touch the index to update the timestamp
+        open(axi.XAPIANDBSTAMP, "w").close()
+
+    def rebuild(self, pkgfile=None):
+        # Create a new Xapian index with the content provided by the addons
+        # Xapian takes care of preventing concurrent updates and removing the old
+        # database if it's left over by a previous crashed update
+
+        # Generate a new index name
+        for idx in itertools.count(1):
+            tmpidxfname = "index.%d" % idx
+            dbdir = axi.XAPIANDBPATH + "/" + tmpidxfname
+            if not os.path.exists(dbdir): break;
+
+        if pkgfile:
+            generator = self.gen_documents_deb822(pkgfile)
+        else:
+            for a in self.addons: a.send_extra_info(aptcache=self.aptcache())
+            generator = self.gen_documents_apt()
+        self.buildIndex(dbdir, generator)
+
+        # Update the 'index' symlink to point at the new index
+        self.progress.verbose("Installing the new index.")
+
+        #os.symlink(tmpidxfname, axi.XAPIANDBPATH + "/index.tmp")
+        out = open(axi.XAPIANDBPATH + "/index.tmp", "w")
+        print >>out, "auto", os.path.join(os.path.abspath(axi.XAPIANDBPATH), tmpidxfname)
+        out.close()
+        os.rename(axi.XAPIANDBPATH + "/index.tmp", axi.XAPIANDBPATH + "/index")
+
+        # Remove all other index.* directories that are not the newly created one
+        for file in os.listdir(axi.XAPIANDBPATH):
+            if not file.startswith("index."): continue
+            # Only delete directories
+            if not os.path.isdir(axi.XAPIANDBPATH + "/" + file): continue
+            # Don't delete what we just created
+            if file == tmpidxfname: continue
+            fullpath = axi.XAPIANDBPATH + "/" + file
+            self.progress.verbose("Removing old index %s." % fullpath)
+            shutil.rmtree(fullpath)
+
+        # Commit the changes and update the last update timestamp
+        if not os.path.exists(axi.XAPIANDBSTAMP):
+            open(axi.XAPIANDBSTAMP, "w").close()
+        os.utime(axi.XAPIANDBSTAMP, (self.ds_timestamp, self.ds_timestamp))
+
+        self.writeValues()
+        self.writeDoc()
+
+    def writeValues(self, pathname=axi.XAPIANDBVALUES):
+        """
+        Write the value information on the given file
+        """
+        self.progress.verbose("Writing value information to %s." % pathname)
+        out = open(pathname+".tmp", "w")
+
+        print >>out, textwrap.dedent("""
+        # This file contains the mapping between names of numeric values indexed in the
+        # APT Xapian index and their index
+        #
+        # Xapian allows to index numeric values as well as keywords and to use them for
+        # all sorts of useful querying tricks.  However, every numeric value needs to
+        # have a unique index, and this configuration file is needed to record which
+        # indices are allocated and to provide a mnemonic name for them.
+        #
+        # The format is exactly like /etc/services with name, number and optional
+        # aliases, with the difference that the second column does not use the
+        # "/protocol" part, which would be meaningless here.
+        """).lstrip()
+
+        for name, idx in sorted(self.values.iteritems(), key=lambda x: x[1]):
+            desc = self.values_desc[name]
+            print >>out, "%s\t%d\t# %s" % (name, idx, desc)
+
+        out.close()
+        # Atomic update of the documentation
+        os.rename(pathname+".tmp", pathname)
+
+    def writeDoc(self, pathname=axi.XAPIANDBDOC):
+        """
+        Write the documentation in the given file
+        """
+        self.progress.verbose("Writing documentation to %s." % pathname)
+        # Collect the documentation
+        docinfo = []
+        for addon in self.addons:
+            try:
+                doc = addon.obj.doc()
+                if doc != None:
+                    docinfo.append(dict(
+                        name = doc['name'],
+                        shortDesc = doc['shortDesc'],
+                        fullDoc = doc['fullDoc']))
+            except:
+                # If a plugin has problem returning documentation, don't worry about it
+                self.progress.notice("Skipping documentation for plugin", addon.filename)
+
+        # Write the documentation in pathname
+        out = open(pathname+".tmp", "w")
+        print >>out, textwrap.dedent("""
+        ===============
+        Database layout
+        ===============
+
+        This Xapian database indexes Debian package information.  To query the
+        database, open it as ``%s/index``.
+
+        Data are indexed either as terms or as values.  Words found in package
+        descriptions are indexed lowercase, and all other kinds of terms have an
+        uppercase prefix as documented below.
+
+        Numbers are indexed as Xapian numeric values.  A list of the meaning of the
+        numeric values is found in ``%s``.
+
+        The data sources used for indexing are:
+        """).lstrip() % (axi.XAPIANDBPATH, axi.XAPIANDBVALUES)
+
+        for d in docinfo:
+            print >>out, " * %s: %s" % (d['name'], d['shortDesc'])
+
+        print >>out, textwrap.dedent("""
+        This Xapian index follows the conventions for term prefixes described in
+        ``/usr/share/doc/xapian-omega/termprefixes.txt.gz``.
+
+        Extra Debian data sources can define more extended prefixes (starting with
+        ``X``): their meaning is documented below together with the rest of the data
+        source documentation.
+
+        At the very least, at least the package name (with the ``XP`` prefix) will
+        be present in every document in the database.  This allows to quickly
+        lookup a Xapian document by package name.
+
+        The user data associated to a Xapian document is the package name.
+
+
+        -------------------
+        Active data sources
+        -------------------
+
+        """)
+        for d in docinfo:
+            print >>out, d['name']
+            print >>out, '='*len(d['name'])
+            print >>out, textwrap.dedent(d['fullDoc'])
+            print >>out
+
+        out.close()
+        # Atomic update of the documentation
+        os.rename(pathname+".tmp", pathname)
+
