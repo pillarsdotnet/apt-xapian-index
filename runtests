@@ -9,6 +9,9 @@ case "$1" in
 		nosetests --with-coverage --cover-package axi --cover-html --cover-html-dir=test-coverage
 		echo "Coverage information found at file://`pwd`/test-coverage"
 		;;
+	clean)
+		rm -rf test-coverage .coverage testdb
+		;;
 	*)
 		nosetests
 		;;
