@@ -1,4 +1,5 @@
 #!/usr/bin/python
+# coding: utf-8
 
 #
 # axi-cache - Query apt-xapian-index database
@@ -257,6 +258,8 @@ if not helponly:
                     xapian.QueryParser.FLAG_PURE_NOT |
                     xapian.QueryParser.FLAG_SPELLING_CORRECTION)
                 self.query = xapian.Query(xapian.Query.OP_AND, self.query, secondary)
+
+            # print "Query:", self.query
 
             # Build the enquire with the query
             self.enquire = xapian.Enquire(self.db)
