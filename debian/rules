@@ -1,26 +1,29 @@
 #!/usr/bin/make -f
 
-include /usr/share/cdbs/1/rules/debhelper.mk
-
 VERSION=$(shell debian/vercheck)
 RELEASE_PACKAGE=apt-xapian-index
+PFX=$(CURDIR)/debian/apt-xapian-index
 
-build/apt-xapian-index::
+%:
+	dh  $@
+
+override_dh_auto_build:
+	dh_auto_build
 	help2man --section=8 --no-info ./update-apt-xapian-index > update-apt-xapian-index.8
 	help2man --section=1 --no-info ./axi-cache > axi-cache.1
 
-install/apt-xapian-index::
-	# Install the executable
-	install -o root -g root -m 755 update-apt-xapian-index debian/$(cdbs_curpkg)/usr/sbin
-	install -o root -g root -m 755 axi-cache debian/$(cdbs_curpkg)/usr/bin
+override_dh_auto_install:
+	dh_auto_install
+	mv $(PFX)/usr/bin/update-apt-xapian-index \
+	   $(PFX)/usr/sbin/update-apt-xapian-index
 	# Install the plugins
-	install -o root -g root -m 755 -d debian/$(cdbs_curpkg)/usr/share/apt-xapian-index/plugins
-	install -o root -g root -m 644 plugins/*.py debian/$(cdbs_curpkg)/usr/share/apt-xapian-index/plugins/
+	install -o root -g root -m 755 -d $(PFX)/usr/share/apt-xapian-index/plugins
+	install -o root -g root -m 644 plugins/*.py $(PFX)/usr/share/apt-xapian-index/plugins/
 	# Install the dbus stuff
-	install -o root -g root -m 755 update-apt-xapian-index-dbus debian/$(cdbs_curpkg)/usr/share/apt-xapian-index
-	install -o root -g root -m 644 data/org.debian.AptXapianIndex.conf debian/$(cdbs_curpkg)/etc/dbus-1/system.d
-	install -o root -g root -m 644 data/org.debian.AptXapianIndex.service debian/$(cdbs_curpkg)/usr/share/dbus-1/system-services/org.debian.AptXapianIndex.service
-	install -o root -g root -m 644 data/org.debian.aptxapianindex.policy debian/$(cdbs_curpkg)/usr/share/polkit-1/actions
+	install -o root -g root -m 755 update-apt-xapian-index-dbus $(PFX)/usr/share/apt-xapian-index
+	install -o root -g root -m 644 data/org.debian.AptXapianIndex.conf $(PFX)/etc/dbus-1/system.d
+	install -o root -g root -m 644 data/org.debian.AptXapianIndex.service $(PFX)/usr/share/dbus-1/system-services/org.debian.AptXapianIndex.service
+	install -o root -g root -m 644 data/org.debian.aptxapianindex.policy $(PFX)/usr/share/polkit-1/actions
 	# Install bash completion
 	dh_bash-completion
 
