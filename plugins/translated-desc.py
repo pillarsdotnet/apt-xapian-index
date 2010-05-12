@@ -6,13 +6,14 @@ from debian import deb822
 
 APTLISTDIR="/var/lib/apt/lists"
 
-def translationFiles():
+def translationFiles(langs=None):
     # Look for files like: ftp.uk.debian.org_debian_dists_sid_main_i18n_Translation-it
     # And extract the language code at the end
     tfile = re.compile(r"_i18n_Translation-([^-]+)$")
     for f in os.listdir(APTLISTDIR):
         mo = tfile.search(f)
         if not mo: continue
+        if langs and not mo.group(1) in langs: continue
         yield urllib.unquote(mo.group(1)), os.path.join(APTLISTDIR, f)
 
 class Indexer:
@@ -44,6 +45,9 @@ class Indexer:
         self.indexer.index_text_without_positions(self.descs.get(name, ""))
 
 class TranslatedDescriptions:
+    def __init__(self, langs):
+        self.langs = langs
+
     def info(self):
         """
         Return general information about the plugin.
@@ -62,7 +66,7 @@ class TranslatedDescriptions:
         the timestamp shows that this plugin is currently not needed, then the
         long initialisation can just be skipped.
         """
-        maxts = max([0] + [os.path.getmtime(f) for l, f in translationFiles()])
+        maxts = max([0] + [os.path.getmtime(f) for l, f in translationFiles(self.langs)])
         return dict(timestamp = maxts)
 
     def init(self, info, progress):
@@ -78,7 +82,7 @@ class TranslatedDescriptions:
         """
 
         self.indexers = []
-        for lang, file in translationFiles():
+        for lang, file in translationFiles(self.langs):
             progress.begin("Reading %s translations from %s" % (lang, file))
             self.indexers.append(Indexer(lang, file))
             progress.end()
@@ -128,11 +132,12 @@ class TranslatedDescriptions:
         for i in self.indexers:
             i.index(document)
 
-def init(**kw):
+def init(langs=None, **kw):
     """
     Create and return the plugin object.
     """
-    files = [f for l, f in translationFiles()]
+    if not langs: return None
+    files = [f for l, f in translationFiles(langs)]
     if len(files) == 0:
         return None
-    return TranslatedDescriptions()
+    return TranslatedDescriptions(langs=langs)
