@@ -31,6 +31,7 @@ import shutil
 import itertools
 import time
 import re
+import urllib
 import cPickle as pickle
 
 APTLISTDIR="/var/lib/apt/lists"
