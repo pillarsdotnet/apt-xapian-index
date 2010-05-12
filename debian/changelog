@@ -1,4 +1,10 @@
-apt-xapian-index (0.31) UNRELEASED; urgency=low
+apt-xapian-index (0.32) unstable; urgency=low
+
+  * Tolerate plugins' init functions that do not expect any arguments
+
+ -- Enrico Zini <enrico@debian.org>  Wed, 12 May 2010 21:42:43 +0100
+
+apt-xapian-index (0.31) unstable; urgency=low
 
   [ David Paleino ]
   * debian/rules: set COLUMNS envvar when calling help2man (Closes: #577525)
@@ -19,7 +25,7 @@ apt-xapian-index (0.31) UNRELEASED; urgency=low
   * Added a test suite
   * Added indexer for app-install .desktop file information
 
- -- Enrico Zini <enrico@debian.org>  Wed, 12 May 2010 15:13:30 +0100
+ -- Enrico Zini <enrico@debian.org>  Wed, 12 May 2010 21:42:36 +0100
 
 apt-xapian-index (0.30) unstable; urgency=low
 

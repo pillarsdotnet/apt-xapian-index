@@ -105,7 +105,7 @@ class Sizes:
         if self.val_pkg_size != -1:
             document.add_value(self.val_pkg_size, xapian.sortable_serialise(pkgSize));
 
-def init(**kw):
+def init():
     """
     Create and return the plugin object.
     """

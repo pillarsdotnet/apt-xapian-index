@@ -48,7 +48,10 @@ class Addon:
             self.module = imp.load_source("axi.plugin_" + self.name, fname)
         finally:
             sys.path = oldpath
-        self.obj = self.module.init(**kw)
+        try:
+            self.obj = self.module.init(**kw)
+        except TypeError:
+            self.obj = self.module.init()
         if self.obj:
             self.info = self.obj.info()
 
