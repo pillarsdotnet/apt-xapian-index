@@ -27,9 +27,10 @@ override_dh_auto_install:
 	# Install bash completion
 	dh_bash-completion
 
-clean::
+override_dh_auto_clean:
+	dh_auto_clean
 	find . -name "*.pyc" -delete
-	rm -f update-apt-xapian-index.8 axi-cache.8
+	rm -f update-apt-xapian-index.8 axi-cache.1
 
 vercheck:
 	debian/vercheck > /dev/null
