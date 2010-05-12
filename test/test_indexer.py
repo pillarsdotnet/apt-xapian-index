@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import tools
 
-def smallcache(pkglist=["apt", "debtags", "login"]):
+def smallcache(pkglist=["apt", "debtags", "gedit"]):
     class sc(object):
         def __init__(self, cache):
             self._pkgs = pkglist
@@ -33,7 +33,7 @@ def smallcache(pkglist=["apt", "debtags", "login"]):
 class TestIndexer(tools.AxiTestBase):
     def setUp(self):
         # Remove the text index if it exists
-        if os.path.exists("testdb"): shutil.rmtree("testdb")
+        if os.path.exists(axi.XAPIANDBPATH): shutil.rmtree(axi.XAPIANDBPATH)
         # Prepare a quiet indexer
         progress = axi.indexer.SilentProgress()
         self.indexer = axi.indexer.Indexer(progress, True)
@@ -62,7 +62,8 @@ class TestIndexer(tools.AxiTestBase):
         self.assertCleanIndex()
 
     def testDeb822Rebuild(self):
-        subprocess.check_call("apt-cache show apt debtags login > testdb/packages", shell=True)
+        pkgfile = os.path.join(axi.XAPIANDBPATH, "packages")
+        subprocess.check_call("apt-cache show apt debtags gedit > " + pkgfile, shell=True)
 
         # No other indexers are running, ensure lock succeeds
         self.assert_(self.indexer.lock())
@@ -71,7 +72,7 @@ class TestIndexer(tools.AxiTestBase):
         self.assert_(self.indexer.setupIndexing())
 
         # Perform a rebuild
-        self.indexer.rebuild("testdb/packages")
+        self.indexer.rebuild(pkgfile)
 
         # Close the indexer
         self.indexer = None
@@ -83,7 +84,7 @@ class TestIndexer(tools.AxiTestBase):
         # Perform the initial indexing
         progress = axi.indexer.SilentProgress()
         pre_indexer = axi.indexer.Indexer(progress, True)
-        pre_indexer._test_wrap_apt_cache(smallcache(["apt", "debtags", "login"]))
+        pre_indexer._test_wrap_apt_cache(smallcache(["apt", "debtags", "gedit"]))
         self.assert_(pre_indexer.lock())
         self.assert_(pre_indexer.setupIndexing())
         pre_indexer.rebuild()
@@ -94,7 +95,7 @@ class TestIndexer(tools.AxiTestBase):
         self.assertCleanIndex()
 
         # Prepare an incremental update
-        self.indexer._test_wrap_apt_cache(smallcache(["apt", "coreutils", "login"]))
+        self.indexer._test_wrap_apt_cache(smallcache(["apt", "coreutils", "gedit"]))
 
         # No other indexers are running, ensure lock succeeds
         self.assert_(self.indexer.lock())

@@ -15,6 +15,7 @@ XS-Python-Version: >=2.4
 Package: apt-xapian-index
 Architecture: all
 Depends: python, python-xapian (>= 1.0.2), python-apt (>= 0.7.93.2), python-debian (>= 0.1.15), ${python:Depends}, ${misc:Depends}
+Suggests: app-install-data, python-xdg
 Description: maintenance tools for a Xapian index of Debian packages
  This package provides update-apt-xapian-index, a tool to maintan a Xapian
  index of Debian package information in /var/lib/apt-xapian-index.

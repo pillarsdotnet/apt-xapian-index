@@ -17,8 +17,9 @@ apt-xapian-index (0.31) UNRELEASED; urgency=low
   * Switch to debhelper7 and distutils
   * Reorganised code in modules
   * Added a test suite
+  * Added indexer for app-install .desktop file information
 
- -- Enrico Zini <enrico@debian.org>  Wed, 12 May 2010 12:49:27 +0100
+ -- Enrico Zini <enrico@debian.org>  Wed, 12 May 2010 15:13:30 +0100
 
 apt-xapian-index (0.30) unstable; urgency=low
 
