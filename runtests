@@ -1,18 +1,20 @@
 #!/bin/sh
-export AXI_PLUGIN_DIR=plugins
-export AXI_VALUES_CONF=xapian-index-values.conf
-export AXI_DB_PATH=testdb
+export AXI_PLUGIN_DIR=`pwd`/plugins
+export AXI_VALUES_CONF=`pwd`/xapian-index-values.conf
+export AXI_DB_PATH=`pwd`/testdb
+export PYTHONPATH="$PYTHONPATH:`pwd`"
 
 case "$1" in
-	cov)
+	--cov)
 		echo "Run with code coverage..."
-		nosetests --with-coverage --cover-package axi --cover-html --cover-html-dir=test-coverage
-		echo "Coverage information found at file://`pwd`/test-coverage"
+		shift
+		nosetests -w test --with-coverage --cover-package axi --cover-html --cover-html-dir=test-coverage "$@"
+		echo "Coverage information found at file://`pwd`/test/test-coverage"
 		;;
-	clean)
-		rm -rf test-coverage .coverage testdb
+	--clean)
+		rm -rf test/test-coverage test/.coverage testdb
 		;;
 	*)
-		nosetests
+		nosetests -w test "$@"
 		;;
 esac
