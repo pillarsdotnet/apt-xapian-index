@@ -22,7 +22,6 @@
 import axi
 import sys
 import os
-import glob
 import imp
 import socket, errno
 import fcntl
@@ -38,10 +37,14 @@ class Addon:
     Indexer plugin wrapper
     """
     def __init__(self, file):
-        self.name = os.path.basename(file)
-        self.name = os.path.splitext(self.name)[0]
         self.filename = os.path.basename(file)
-        self.module = imp.load_source(self.name, file)
+        self.name = os.path.splitext(self.filename)[0]
+        oldpath = sys.path
+        try:
+            sys.path.append(os.path.dirname(file))
+            self.module = imp.load_source("axi.plugin_" + self.name, file)
+        finally:
+            sys.path = oldpath
         self.obj = self.module.init()
         if self.obj:
             self.info = self.obj.info()
@@ -388,12 +391,13 @@ class Indexer(object):
         Read the addons, in sorted order
         """
         self.addons = []
-        for file in sorted(glob.glob(axi.PLUGINDIR+"/*.py")):
-            self.progress.verbose("Reading plugin %s." % file)
-            # Skip non-files and hidden files
-            if not os.path.isfile(file) or file[0] == '.':
-                continue;
-            addon = Addon(file)
+        for fname in sorted(os.listdir(axi.PLUGINDIR)):
+            # Skip non-pythons, hidden files and python sources starting with '_'
+            if fname[0] in ['.', '_'] or not fname.endswith(".py"): continue
+            fullname = os.path.join(axi.PLUGINDIR, fname)
+            if not os.path.isfile(fullname): continue
+            self.progress.verbose("Reading plugin %s." % fullname)
+            addon = Addon(fullname)
             if addon.obj != None:
                 self.addons.append(addon)
 
