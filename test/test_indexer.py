@@ -5,23 +5,32 @@ import axi
 import axi.indexer
 import shutil
 import subprocess
-#import tools
-#from tools import tob
+import tools
 
-class smallcache(object):
-    def __init__(self, cache):
-        self._pkgs = ["apt", "debtags", "login"]
-        self._cache = cache
+def smallcache(pkglist=["apt", "debtags", "login"]):
+    class sc(object):
+        def __init__(self, cache):
+            self._pkgs = pkglist
+            self._cache = cache
 
-    def __len__(self):
-        return len(self._pkgs)
+        def has_key(self, name):
+            return name in self._pkgs
 
-    def __iter__(self):
-        for p in self._pkgs:
-            yield self._cache[p]
+        def __len__(self):
+            return len(self._pkgs)
 
+        def __iter__(self):
+            for p in self._pkgs:
+                yield self._cache[p]
 
-class TestIndexer(unittest.TestCase):
+        def __getitem__(self, name):
+            if name not in self._pkgs:
+                raise KeyError, "`%s' not in wrapped cache" % name
+            return self._cache[name]
+
+    return sc
+
+class TestIndexer(tools.AxiTestBase):
     def setUp(self):
         # Remove the text index if it exists
         if os.path.exists("testdb"): shutil.rmtree("testdb")
@@ -35,7 +44,7 @@ class TestIndexer(unittest.TestCase):
         self.indexer = None
 
     def testAptRebuild(self):
-        self.indexer._test_wrap_apt_cache(smallcache)
+        self.indexer._test_wrap_apt_cache(smallcache())
 
         # No other indexers are running, ensure lock succeeds
         self.assert_(self.indexer.lock())
@@ -45,6 +54,12 @@ class TestIndexer(unittest.TestCase):
 
         # Perform a rebuild
         self.indexer.rebuild()
+
+        # Close the indexer
+        self.indexer = None
+
+        # Ensure that we have an index
+        self.assertCleanIndex()
 
     def testDeb822Rebuild(self):
         subprocess.check_call("apt-cache show apt debtags login > testdb/packages", shell=True)
@@ -57,6 +72,69 @@ class TestIndexer(unittest.TestCase):
 
         # Perform a rebuild
         self.indexer.rebuild("testdb/packages")
+
+        # Close the indexer
+        self.indexer = None
+
+        # Ensure that we have an index
+        self.assertCleanIndex()
+
+    def testIncrementalRebuild(self):
+        # Perform the initial indexing
+        progress = axi.indexer.SilentProgress()
+        pre_indexer = axi.indexer.Indexer(progress, True)
+        pre_indexer._test_wrap_apt_cache(smallcache(["apt", "debtags", "login"]))
+        self.assert_(pre_indexer.lock())
+        self.assert_(pre_indexer.setupIndexing())
+        pre_indexer.rebuild()
+        pre_indexer = None
+        curidx = open(axi.XAPIANINDEX).read()
+
+        # Ensure that we have an index
+        self.assertCleanIndex()
+
+        # Prepare an incremental update
+        self.indexer._test_wrap_apt_cache(smallcache(["apt", "coreutils", "login"]))
+
+        # No other indexers are running, ensure lock succeeds
+        self.assert_(self.indexer.lock())
+
+        # An index exists the plugin modification timestamps are the same, so
+        # we need to force the indexer to run
+        self.assert_(not self.indexer.setupIndexing())
+        self.assert_(self.indexer.setupIndexing(force=True))
+
+        # Perform a rebuild
+        self.indexer.incrementalUpdate()
+
+        # Close the indexer
+        self.indexer = None
+
+        # Ensure that we have an index
+        self.assertCleanIndex()
+
+        # Ensure that we did not create a new index
+        self.assertEqual(open(axi.XAPIANINDEX).read(), curidx)
+
+    def testIncrementalRebuildFromEmpty(self):
+        # Prepare an incremental update
+        self.indexer._test_wrap_apt_cache(smallcache())
+
+        # No other indexers are running, ensure lock succeeds
+        self.assert_(self.indexer.lock())
+
+        # No index exists, so the indexer should decide it needs to run
+        self.assert_(self.indexer.setupIndexing())
+
+        # Perform an incremental rebuild, which should fall back on a normal
+        # one
+        self.indexer.incrementalUpdate()
+
+        # Close the indexer
+        self.indexer = None
+
+        # Ensure that we have an index
+        self.assertCleanIndex()
 
 #    def test_url(self):
 #        """ Environ: URL building """

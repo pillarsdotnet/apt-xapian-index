@@ -19,14 +19,16 @@
 #
 
 import os
+import os.path
 
 # Setup configuration
 PLUGINDIR = os.environ.get("AXI_PLUGIN_DIR", "/usr/share/apt-xapian-index/plugins")
 XAPIANDBPATH = os.environ.get("AXI_DB_PATH", "/var/lib/apt-xapian-index")
-XAPIANDBSTAMP = XAPIANDBPATH + "/update-timestamp"
-XAPIANDBLOCK = XAPIANDBPATH + "/update-lock"
-XAPIANDBUPDATESOCK = XAPIANDBPATH + "/update-socket"
-XAPIANDBVALUES = XAPIANDBPATH + "/values"
-XAPIANDBDOC = XAPIANDBPATH + "/README"
+XAPIANDBSTAMP = os.path.join(XAPIANDBPATH, "update-timestamp")
+XAPIANDBLOCK = os.path.join(XAPIANDBPATH, "update-lock")
+XAPIANDBUPDATESOCK = os.path.join(XAPIANDBPATH, "update-socket")
+XAPIANDBVALUES = os.path.join(XAPIANDBPATH, "values")
+XAPIANDBDOC = os.path.join(XAPIANDBPATH, "README")
+XAPIANINDEX = os.path.join(XAPIANDBPATH, "index")
 
 

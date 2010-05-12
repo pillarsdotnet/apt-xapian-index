@@ -592,7 +592,19 @@ class Indexer(object):
         # finished
         db.flush()
         self.progress.end()
-        return True
+
+    def incrementalUpdate(self):
+        if not os.path.exists(axi.XAPIANINDEX):
+            self.progress.notice("No Xapian index built yet: falling back to full rebuild")
+            return self.rebuild()
+
+        dbkind, dbpath = open(axi.XAPIANINDEX).readline().split()
+        self.updateIndex(dbpath)
+
+        # Update the index timestamp
+        if not os.path.exists(axi.XAPIANDBSTAMP):
+            open(axi.XAPIANDBSTAMP, "w").close()
+        os.utime(axi.XAPIANDBSTAMP, (self.ds_timestamp, self.ds_timestamp))
 
     def buildIndex(self, pathname, documents, addoninfo={}):
         """
@@ -614,27 +626,6 @@ class Indexer(object):
         #db.commit_transaction();
         db.flush()
         self.progress.end()
-
-    def incrementalUpdate(self):
-        index = os.path.join(os.path.abspath(axi.XAPIANDBPATH), "index")
-        if not os.path.exists(index):
-            # Do not write out an index pointer file here, otherwise we point
-            # clients to a nonexisting index
-            dbkind = "auto"
-            dbpath = index+ ".1"
-            has_index = False
-        else:
-            (dbkind, dbpath) = open(index).readline().split()
-            has_index = True
-        res = self.updateIndex(dbpath)
-        if not res:
-            sys.exit(1)
-        if not has_index:
-            f=open(index, "w")
-            f.write("%s %s" % (dbkind, dbpath))
-            f.close()
-        # touch the index to update the timestamp
-        open(axi.XAPIANDBSTAMP, "w").close()
 
     def rebuild(self, pkgfile=None):
         # Create a new Xapian index with the content provided by the addons
@@ -658,10 +649,10 @@ class Indexer(object):
         self.progress.verbose("Installing the new index.")
 
         #os.symlink(tmpidxfname, axi.XAPIANDBPATH + "/index.tmp")
-        out = open(axi.XAPIANDBPATH + "/index.tmp", "w")
+        out = open(axi.XAPIANINDEX + ".tmp", "w")
         print >>out, "auto", os.path.join(os.path.abspath(axi.XAPIANDBPATH), tmpidxfname)
         out.close()
-        os.rename(axi.XAPIANDBPATH + "/index.tmp", axi.XAPIANDBPATH + "/index")
+        os.rename(axi.XAPIANINDEX + ".tmp", axi.XAPIANINDEX)
 
         # Remove all other index.* directories that are not the newly created one
         for file in os.listdir(axi.XAPIANDBPATH):
