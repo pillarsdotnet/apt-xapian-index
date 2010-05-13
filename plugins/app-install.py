@@ -11,7 +11,6 @@ import axi.indexer
 import apt
 import xapian
 import os, os.path
-from debian import deb822
 
 APPINSTALLDIR="/usr/share/app-install/desktop/"
 

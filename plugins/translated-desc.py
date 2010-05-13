@@ -2,7 +2,10 @@ import apt
 import xapian
 import re
 import os, os.path, urllib
-from debian import deb822
+try:
+    from debian import deb822
+except ImportError:
+    from debian_bundle import deb822
 
 APTLISTDIR="/var/lib/apt/lists"
 

@@ -1,8 +1,9 @@
 apt-xapian-index (0.34) unstable; urgency=low
 
   * Added aliases plugin, to feed synonims to the index
+  * Tolerate older versions of python-debian
 
- -- Enrico Zini <enrico@debian.org>  Thu, 13 May 2010 11:11:17 +0100
+ -- Enrico Zini <enrico@debian.org>  Thu, 13 May 2010 13:57:31 +0100
 
 apt-xapian-index (0.33) unstable; urgency=low
 

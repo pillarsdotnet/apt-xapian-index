@@ -534,7 +534,10 @@ class Indexer(object):
             yield self.get_document_from_apt(pkg)
 
     def gen_documents_deb822(self, fname):
-        from debian import deb822
+        try:
+            from debian import deb822
+        except ImportError:
+            from debian_bundle import deb822
         infd = open(fname)
         # Get file size to compute progress
         total = os.fstat(infd.fileno())[6]
