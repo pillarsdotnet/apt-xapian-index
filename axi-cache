@@ -208,7 +208,8 @@ if not helponly:
                     xapian.QueryParser.FLAG_BOOLEAN_ANY_CASE |
                     xapian.QueryParser.FLAG_WILDCARD |
                     xapian.QueryParser.FLAG_PURE_NOT |
-                    xapian.QueryParser.FLAG_SPELLING_CORRECTION)
+                    xapian.QueryParser.FLAG_SPELLING_CORRECTION |
+                    xapian.QueryParser.FLAG_AUTO_SYNONYMS)
 
             secondary = self.get_cache_last("secondary query", None)
             if secondary:
@@ -218,7 +219,8 @@ if not helponly:
                     xapian.QueryParser.FLAG_BOOLEAN_ANY_CASE |
                     xapian.QueryParser.FLAG_WILDCARD |
                     xapian.QueryParser.FLAG_PURE_NOT |
-                    xapian.QueryParser.FLAG_SPELLING_CORRECTION)
+                    xapian.QueryParser.FLAG_SPELLING_CORRECTION |
+                    xapian.QueryParser.FLAG_AUTO_SYNONYMS)
                 self.query = xapian.Query(xapian.Query.OP_AND, self.query, secondary)
 
             # print "Query:", self.query

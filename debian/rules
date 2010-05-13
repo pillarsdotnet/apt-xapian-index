@@ -18,6 +18,7 @@ override_dh_auto_install:
 	   $(PFX)/usr/sbin/update-apt-xapian-index
 	# Install the plugins
 	install -o root -g root -m 755 -d $(PFX)/usr/share/apt-xapian-index/plugins
+	install -o root -g root -m 644 aliases/* $(PFX)/usr/share/apt-xapian-index/aliases/
 	install -o root -g root -m 644 plugins/*.py $(PFX)/usr/share/apt-xapian-index/plugins/
 	# Install the dbus stuff
 	install -o root -g root -m 755 update-apt-xapian-index-dbus $(PFX)/usr/share/apt-xapian-index
