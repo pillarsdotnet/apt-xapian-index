@@ -80,7 +80,15 @@ if opts.verbose:
 indexer = axi.indexer.Indexer(progress, quietapt)
 
 # Lock the session so that we prevent concurrent updates
-if not indexer.lock():
+try:
+    locked = indexer.lock()
+except OSError, e:
+    import errno
+    if e.errno == errno.EACCES:
+        print >>sys.stderr, "You probably need to be root to do this."
+        sys.exit(1)
+    raise
+if not locked:
     indexer.slave()
     sys.exit(0)
 
