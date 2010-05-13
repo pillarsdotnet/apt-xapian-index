@@ -367,8 +367,11 @@ class Cmdline(object):
         self.db = DB()
         if self.opts.tabcomplete == "partial" and len(self.args) == 1:
             # Simple prefix search
-            for term in self.db.db.allterms(self.args[0]):
-                print term.term
+            terms = set()
+            terms.update((str(term) for term in self.db.db.synonym_keys(self.args[0])))
+            terms.update((term.term for term in self.db.db.allterms(self.args[0])))
+            for term in sorted(terms):
+                print term
             for term in self.db.db.allterms("XT" + self.args[0]):
                 print term.term[2:]
             return 0
