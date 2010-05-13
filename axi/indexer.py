@@ -434,7 +434,7 @@ class Indexer(object):
         #values = readValueDB(VALUESCONF, progress)
 
         # Read the addons, in sorted order
-        self.readPlugins(langs=self.langs)
+        self.readPlugins(langs=self.langs, progress=self.progress)
 
         # Ensure that we have something to do
         if len(self.addons) == 0:
