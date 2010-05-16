@@ -15,8 +15,9 @@ import os, os.path
 APPINSTALLDIR="/usr/share/app-install/desktop/"
 
 class Indexer:
-    def __init__(self, lang, val_popcon):
+    def __init__(self, lang, val_popcon, progress=None):
         self.val_popcon = val_popcon
+        self.progress = progress
         if lang is None:
             lang = "en"
         self.lang = lang
@@ -54,14 +55,20 @@ class Indexer:
             document.add_term("XDT"+cat)
 
         # Add an "app-popcon" value with popcon rank
-        popcon = int(entry.get("X-AppInstall-Popcon"))
+        try:
+            popcon = int(entry.get("X-AppInstall-Popcon"))
+        except ValueError, e:
+            if self.progress:
+                self.progress.verbose("%s: parsing X-AppInstall-Popcon: %s" % (fname, str(e)))
+            popcon = -1
         if self.val_popcon != -1:
             document.add_value(self.val_popcon, xapian.sortable_serialise(popcon));
 
 
 class AppInstall(object):
-    def __init__(self, langs):
+    def __init__(self, langs, progress):
         self.langs = langs
+        self.progress = progress
 
     def info(self):
         """
@@ -108,7 +115,7 @@ class AppInstall(object):
         values = info['values']
         self.val_popcon = values.get("app-popcon", -1)
 
-        self.indexers = [Indexer(lang, self.val_popcon) for lang in [None] + list(self.langs)]
+        self.indexers = [Indexer(lang, self.val_popcon, progress) for lang in [None] + list(self.langs)]
         self.entries = {}
 
         progress.begin("Reading .desktop files from %s" % APPINSTALLDIR)
@@ -189,7 +196,7 @@ class AppInstall(object):
             for i in self.indexers:
                 i.index(document, fname, entry)
 
-def init(langs=None, **kw):
+def init(langs=None, progress=None, **kw):
     """
     Create and return the plugin object.
     """
@@ -197,4 +204,4 @@ def init(langs=None, **kw):
     if not HAS_XDG: return None
     # If we don't have app-install data, skip it
     if not os.path.isdir(APPINSTALLDIR): return None
-    return AppInstall(langs=langs)
+    return AppInstall(langs=langs, progress=progress)

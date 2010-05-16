@@ -1,3 +1,10 @@
+apt-xapian-index (0.35) unstable; urgency=low
+
+  * Tolerate (and if --verbose, report) .desktop file with invalid popcon
+    fields
+
+ -- Enrico Zini <enrico@debian.org>  Sun, 16 May 2010 09:24:40 +0100
+
 apt-xapian-index (0.34) unstable; urgency=low
 
   * Added aliases plugin, to feed synonims to the index
