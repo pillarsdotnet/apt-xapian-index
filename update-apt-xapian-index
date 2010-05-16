@@ -29,6 +29,7 @@
 # Minimal imports so we are always able to print command line help
 from optparse import OptionParser
 import sys
+import warnings
 
 VERSION="0.34"
 
