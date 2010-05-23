@@ -4,8 +4,6 @@ try:
     HAS_XDG=True
 except ImportError, e:
     HAS_XDG=False
-    import sys
-    print >>sys.stderr, e
 
 import axi.indexer
 import apt
@@ -200,8 +198,11 @@ def init(langs=None, progress=None, **kw):
     """
     Create and return the plugin object.
     """
-    # If we don't have python-xdg, skip it
-    if not HAS_XDG: return None
     # If we don't have app-install data, skip it
     if not os.path.isdir(APPINSTALLDIR): return None
+    # If we don't have python-xdg, skip it
+    if not HAS_XDG:
+        if progress:
+            progress.verbose("please install python-xdg if you want to index app-install-data files")
+        return None
     return AppInstall(langs=langs, progress=progress)
