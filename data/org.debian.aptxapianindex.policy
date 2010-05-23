@@ -16,7 +16,7 @@
     <_message>System policy prevents updating xapian index</_message>
     <defaults>
       <allow_inactive>no</allow_inactive>
-      <allow_active>auth_admin</allow_active>
+      <allow_active>yes</allow_active>
     </defaults>
   </action>
 
