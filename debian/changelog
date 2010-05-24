@@ -1,3 +1,10 @@
+apt-xapian-index (0.37) unstable; urgency=low
+
+  * Move #DEBHELPER# at the beginning of postinst, otherwise
+    update-python-modules -p doesn't seem to always work. Closes: #581811
+
+ -- Enrico Zini <enrico@debian.org>  Mon, 24 May 2010 17:31:08 +0100
+
 apt-xapian-index (0.36) unstable; urgency=low
 
   * Do not use ionice in cron job inside virtual environments.

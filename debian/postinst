@@ -1,5 +1,7 @@
 #!/bin/sh -e
 
+#DEBHELPER#
+
 case "$1" in
     configure)
 	# Just checking the main directory with -d should prevent the indexing
@@ -18,7 +20,5 @@ case "$1" in
 	fi
         ;;
 esac
-
-#DEBHELPER#
 
 exit 0
