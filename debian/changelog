@@ -1,3 +1,12 @@
+apt-xapian-index (0.38) UNRELEASED; urgency=low
+
+  * plugins/apttags.py, AptTags.info(): If the Dir::Cache::pkgcache file does
+    not exist (such as in our test suite, or simply if the system disables
+    it), do not crash but return timestamp == 0, as per documentation.
+    (LP: #267330)
+
+ -- Martin Pitt <mpitt@debian.org>  Mon, 21 Jun 2010 11:44:38 +0200
+
 apt-xapian-index (0.37) unstable; urgency=low
 
   * Move #DEBHELPER# at the beginning of postinst, otherwise

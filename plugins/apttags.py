@@ -26,6 +26,8 @@ class AptTags:
         self.re_expand = re.compile(r"\b([^{]+)\{([^}]+)\}")
         self.re_split = re.compile(r"\s*,\s*")
         file = apt_pkg.config.find_file("Dir::Cache::pkgcache")
+        if not os.path.exists(file):
+            return dict(timestamp = 0)
         return dict(timestamp = os.path.getmtime(file))
 
     def init(self, info, progress):
