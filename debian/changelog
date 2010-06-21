@@ -7,6 +7,9 @@ apt-xapian-index (0.38) UNRELEASED; urgency=low
   * plugins/descriptions.py, indexDeb822(): Fix KeyError on "Description" when
     running in a non-English locale. Instead, look for a translated key and
     index that one.
+  * axi/indexer.py, setupIndexing(): Round timestamps when comparing them.
+    This fixes the test suite failing on almost-but-not-quite-identical
+    timestamps.
 
  -- Martin Pitt <mpitt@debian.org>  Mon, 21 Jun 2010 11:44:38 +0200
 

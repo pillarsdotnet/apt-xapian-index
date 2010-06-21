@@ -459,7 +459,7 @@ class Indexer(object):
             self.progress.verbose("Most recent update for: %s." % time.ctime(cur_timestamp))
 
         # See if we need an update
-        if self.ds_timestamp <= cur_timestamp:
+        if int(self.ds_timestamp+.5) <= int(cur_timestamp+0.5):
             if force:
                 self.progress.notice("The index %s is up to date, but rebuilding anyway as requested." % axi.XAPIANDBPATH)
             else:
