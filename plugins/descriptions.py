@@ -103,7 +103,15 @@ class Descriptions:
 
         # Index the record
         self.indexer.index_text_without_positions(pkg["Package"])
-        self.indexer.index_text_without_positions(pkg["Description"])
+
+        if 'Description' in pkg:
+            self.indexer.index_text_without_positions(pkg["Description"])
+        else:
+            # check if we have a translated description
+            for k in pkg.keys():
+                if k.startswith('Description-'):
+                    self.indexer.index_text_without_positions(pkg[k])
+                    break
 
 def init(**kw):
     """
