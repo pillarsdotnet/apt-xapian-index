@@ -10,6 +10,8 @@ apt-xapian-index (0.38) UNRELEASED; urgency=low
   * axi/indexer.py, setupIndexing(): Round timestamps when comparing them.
     This fixes the test suite failing on almost-but-not-quite-identical
     timestamps.
+  * debian/rules: Run the test suite during build. Add the necessary python
+    libs (-debian, -xapian, -apt, and -nose) as build dependencies.
 
  -- Martin Pitt <mpitt@debian.org>  Mon, 21 Jun 2010 11:44:38 +0200
 

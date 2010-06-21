@@ -11,6 +11,10 @@ override_dh_auto_build:
 	dh_auto_build
 	help2man --section=8 --no-info ./update-apt-xapian-index > update-apt-xapian-index.8
 	COLUMNS=200 help2man --section=1 --no-info ./axi-cache > axi-cache.1
+ifeq (, $(findstring nocheck, $(DEB_BUILD_OPTIONS)))
+	# run test suite
+	./runtests -v
+endif
 
 override_dh_auto_install:
 	dh_auto_install
@@ -31,6 +35,7 @@ override_dh_auto_install:
 override_dh_auto_clean:
 	dh_auto_clean
 	find . -name "*.pyc" -delete
+	rm -rf testdb
 	rm -f update-apt-xapian-index.8 axi-cache.1
 
 vercheck:

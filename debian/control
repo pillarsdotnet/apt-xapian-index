@@ -5,7 +5,11 @@ Maintainer: Enrico Zini <enrico@debian.org>
 Uploaders: David Paleino <dapal@debian.org>
 Build-Depends: debhelper (>= 7.0.50~)
 Build-Depends-Indep: help2man, python, python-support,
- bash-completion (>= 1:1.0-1~)
+ bash-completion (>= 1:1.0-1~), 
+ python-xapian (>= 1.0.2),
+ python-apt (>= 0.7.93.2),
+ python-debian (>= 0.1.14),
+ python-nose
 Standards-Version: 3.8.4.0
 Vcs-Git: git://git.debian.org/git/collab-maint/apt-xapian-index.git
 Vcs-Browser: http://git.debian.org/?p=collab-maint/apt-xapian-index.git
