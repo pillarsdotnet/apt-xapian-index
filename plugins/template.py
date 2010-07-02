@@ -74,6 +74,10 @@ class Template:
         """
         pass
 
+    def finished(self):
+        """
+        Called when the indexing is finihsed
+        """
 
 
 def init(**kw):

@@ -56,6 +56,10 @@ class Addon:
         if self.obj:
             self.info = self.obj.info()
 
+    def finished(self):
+        if hasattr(self.obj, "finished"):
+            self.obj.finished()
+
     def send_extra_info(self, **kw):
         func = getattr(self.obj, "send_extra_info", None)
         if func is not None:
@@ -617,6 +621,8 @@ class Indexer(object):
             db.delete_document(docid)
 
         # finished
+        for a in self.addons:
+            a.finished()
         db.flush()
         self.progress.end()
 
@@ -651,6 +657,8 @@ class Indexer(object):
             db.add_document(doc)
 
         #db.commit_transaction();
+        for a in self.addons: 
+            a.finished()
         db.flush()
         self.progress.end()
 
