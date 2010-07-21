@@ -2,8 +2,9 @@ apt-xapian-index (0.39) unstable; urgency=low
 
   * Fixed tests on Ubuntu (Thanks Michael Vogt for the patch)
   * Added cataloged-times plugin by Michael Vogt
+  * Handle multiple invocations of indexer via dbus
 
- -- Enrico Zini <enrico@debian.org>  Wed, 21 Jul 2010 16:29:13 +0100
+ -- Enrico Zini <enrico@debian.org>  Wed, 21 Jul 2010 16:33:21 +0100
 
 apt-xapian-index (0.38) unstable; urgency=low
 

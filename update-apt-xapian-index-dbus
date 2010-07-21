@@ -26,6 +26,7 @@ class AptXapianIndexDBusService(dbus.service.Object):
         bus_name = dbus.service.BusName(self.DBUS_INTERFACE_NAME,
                                         bus=dbus.SystemBus())
         dbus.service.Object.__init__(self, bus_name, '/')
+        self._active_axi = None
 
     def _authWithPolicyKit(self, sender, connection, priv):
         system_bus = dbus.SystemBus()
@@ -62,6 +63,7 @@ class AptXapianIndexDBusService(dbus.service.Object):
 
     def _update_apt_xapian_index(self, cmd):
         p = subprocess.Popen(cmd, stdout=subprocess.PIPE)
+        self._active_axi = p
         while True:
             while gobject.main_context_default().pending():
                  gobject.main_context_default().iteration()
@@ -78,6 +80,8 @@ class AptXapianIndexDBusService(dbus.service.Object):
                     self.UpdateProgress(percent)
             except ValueError:
                 pass
+        # axi finished
+        self._active_axi = None
         # emit finish signal
         self.UpdateFinished(res == 0)
 
@@ -90,6 +94,10 @@ class AptXapianIndexDBusService(dbus.service.Object):
         if not self._authWithPolicyKit(sender, conn, 
                                        "org.debian.aptxapianindex.update"):
             raise PermissionDeniedError, "Permission denied by policy"
+        # do not start update-apt-xapian-index twice, the clients will
+        # get the finished signal from the previous running one
+        if self._active_axi:
+            return
         cmd = ["/usr/sbin/update-apt-xapian-index", "--batch-mode"]
         if force:
             cmd.append("--force")
