@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import tools
 
-def smallcache(pkglist=["apt", "debtags", "gedit"]):
+def smallcache(pkglist=["apt", "libept-dev", "gedit"]):
     class sc(object):
         def __init__(self, cache):
             self._pkgs = pkglist
@@ -63,7 +63,7 @@ class TestIndexer(tools.AxiTestBase):
 
     def testDeb822Rebuild(self):
         pkgfile = os.path.join(axi.XAPIANDBPATH, "packages")
-        subprocess.check_call("apt-cache show apt debtags gedit > " + pkgfile, shell=True)
+        subprocess.check_call("apt-cache show apt libept-dev gedit > " + pkgfile, shell=True)
 
         # No other indexers are running, ensure lock succeeds
         self.assert_(self.indexer.lock())
@@ -84,7 +84,7 @@ class TestIndexer(tools.AxiTestBase):
         # Perform the initial indexing
         progress = axi.indexer.SilentProgress()
         pre_indexer = axi.indexer.Indexer(progress, True)
-        pre_indexer._test_wrap_apt_cache(smallcache(["apt", "debtags", "gedit"]))
+        pre_indexer._test_wrap_apt_cache(smallcache(["apt", "libept-dev", "gedit"]))
         self.assert_(pre_indexer.lock())
         self.assert_(pre_indexer.setupIndexing())
         pre_indexer.rebuild()
