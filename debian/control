@@ -10,7 +10,7 @@ Build-Depends-Indep: help2man, python, python-support,
  python-apt (>= 0.7.93.2),
  python-debian (>= 0.1.14),
  python-nose
-Standards-Version: 3.8.4.0
+Standards-Version: 3.9.0.0
 Vcs-Git: git://git.debian.org/git/collab-maint/apt-xapian-index.git
 Vcs-Browser: http://git.debian.org/?p=collab-maint/apt-xapian-index.git
 Homepage: http://www.enricozini.org/sw/apt-xapian-index/
