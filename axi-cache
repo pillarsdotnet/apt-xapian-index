@@ -150,6 +150,8 @@ if not helponly:
         def save(self):
             "Save the state so we find it next time"
             if self.dirty:
+                if not os.path.exists(XDG_CACHE_HOME):
+                    os.makedirs(XDG_CACHE_HOME, mode=0700)
                 self.cache.write(open(CACHEFILE, "w"))
                 self.dirty = False
 
