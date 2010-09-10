@@ -24,6 +24,8 @@ class Descriptions:
         long initialisation can just be skipped.
         """
         fname = apt_pkg.config.find_file("Dir::Cache::pkgcache")
+        if not os.path.exists(fname):
+            return dict(timestamp = 0)
         return dict(timestamp = os.path.getmtime(fname))
 
     def init(self, info, progress):

@@ -1,9 +1,14 @@
 apt-xapian-index (0.39) unstable; urgency=low
 
+  [ Enrico Zini ]
   * Fixed tests on Ubuntu (Thanks Michael Vogt for the patch)
   * Added cataloged-times plugin by Michael Vogt
   * Handle multiple invocations of indexer via dbus
   * Described axi-cache in the package description
+
+  [ Colin Watson ]
+  * Fix more crashes when the Dir::Cache::pkgcache file doesn't exist, along
+    the same lines as Martin Pitt's change in 0.38 (LP: #267330).
 
  -- Enrico Zini <enrico@debian.org>  Sat, 24 Jul 2010 18:39:33 +0100
 
