@@ -9,8 +9,8 @@ PFX=$(CURDIR)/debian/apt-xapian-index
 
 override_dh_auto_build:
 	dh_auto_build
-	help2man --section=8 --no-info ./update-apt-xapian-index > update-apt-xapian-index.8
-	COLUMNS=200 help2man --section=1 --no-info ./axi-cache > axi-cache.1
+	help2man --name='rebuild the Apt Xapian Index' --section=8 --no-info ./update-apt-xapian-index > update-apt-xapian-index.8
+	COLUMNS=200 help2man --name='query the Apt Xapian Index' --section=1 --no-info ./axi-cache > axi-cache.1
 ifeq (, $(findstring nocheck, $(DEB_BUILD_OPTIONS)))
 	# run test suite
 	./runtests -v
