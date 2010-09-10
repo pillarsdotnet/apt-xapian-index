@@ -99,9 +99,9 @@ matches = enquire.get_mset(0, 20)
 print "%i results found." % matches.get_matches_estimated()
 print "Results 1-%i:" % matches.size()
 for m in matches:
-    name = m[xapian.MSET_DOCUMENT].get_data()
+    name = m.document.get_data()
     pkg = cache[name]
     if pkg.candidate:
-        print "%i%% %s - %s" % (m[xapian.MSET_PERCENT], name, pkg.candidate.summary)
+        print "%i%% %s - %s" % (m.percent, name, pkg.candidate.summary)
 
 sys.exit(0)

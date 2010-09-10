@@ -62,7 +62,7 @@ def docForPackage(pkgname):
         return None
     else:
         m = matches[0]
-        return m[xapian.MSET_DOCUMENT]
+        return m.document
 
 # Build a term list with all the terms in the given packages
 terms = []

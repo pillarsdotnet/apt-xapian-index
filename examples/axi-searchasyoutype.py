@@ -146,7 +146,7 @@ class Results:
         for y, m in enumerate(mset):
             # /var/lib/apt-xapian-index/README tells us that the Xapian document data
             # is the package name.
-            name = m[xapian.MSET_DOCUMENT].get_data()
+            name = m.document.get_data()
 
             # Get the package record out of the Apt cache, so we can retrieve the short
             # description
@@ -154,7 +154,7 @@ class Results:
 
             if pkg.candidate:
                 # Print the match, together with the short description
-                self.win.addstr(y+1, 0, "%i%% %s - %s" % (m[xapian.MSET_PERCENT], name, pkg.candidate.summary))
+                self.win.addstr(y+1, 0, "%i%% %s - %s" % (m.percent, name, pkg.candidate.summary))
 
         self.win.refresh()
 

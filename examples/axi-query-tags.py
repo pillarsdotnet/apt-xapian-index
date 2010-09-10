@@ -72,7 +72,7 @@ enquire.set_cutoff(0, topWeight * 0.7)
 # terms
 rset = xapian.RSet()
 for m in enquire.get_mset(0, 10):
-    rset.add_document(m[xapian.MSET_DID])
+    rset.add_document(m.docid)
 
 # Xapian supports providing a filter object, to say that we are only interested
 # in some terms.

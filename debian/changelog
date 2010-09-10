@@ -9,6 +9,8 @@ apt-xapian-index (0.39) unstable; urgency=low
   [ Colin Watson ]
   * Fix more crashes when the Dir::Cache::pkgcache file doesn't exist, along
     the same lines as Martin Pitt's change in 0.38 (LP: #267330).
+  * Use the new MSetItem attribute API, introduced in Xapian 1.0.0, rather
+    than the sequence API which was removed in 1.1.0 (closes: #595916).
 
  -- Enrico Zini <enrico@debian.org>  Sat, 24 Jul 2010 18:39:33 +0100
 

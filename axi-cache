@@ -271,7 +271,7 @@ if not helponly:
             # terms
             rset = xapian.RSet()
             for m in self.enquire.get_mset(0, 30):
-                rset.add_document(m[xapian.MSET_DID])
+                rset.add_document(m.docid)
 
             # Get results, optionally filtered
             if filter is None:
@@ -470,7 +470,7 @@ class Cmdline(object):
                 self.db.build_query()
                 first = int(self.db.get_cache_last("lastfirst", 0))
                 for m in self.db.get_matches(first = first):
-                    pkg = m[xapian.MSET_DOCUMENT].get_data()
+                    pkg = m.document.get_data()
                     if partial is not None and not pkg.startswith(partial): continue
                     if pkg not in blacklist:
                         print pkg
@@ -589,15 +589,15 @@ class Cmdline(object):
             print "Results %i-%i:" % (first + 1, first + count)
             aptcache = apt.Cache(progress=AptSilentProgress())
             for m in matches:
-                name = m[xapian.MSET_DOCUMENT].get_data()
+                name = m.document.get_data()
                 try:
                     pkg = aptcache[name]
                 except KeyError:
                     pkg = None
                 if pkg is not None and pkg.candidate:
-                    print "%i%% %s - %s" % (m[xapian.MSET_PERCENT], name, pkg.candidate.summary)
+                    print "%i%% %s - %s" % (m.percent, name, pkg.candidate.summary)
                 else:
-                    print "%i%% %s - (unknown by apt)" % (m[xapian.MSET_PERCENT], name)
+                    print "%i%% %s - (unknown by apt)" % (m.percent, name)
             if first == 0:
                 sc = self.db.get_spelling_correction()
                 if sc:

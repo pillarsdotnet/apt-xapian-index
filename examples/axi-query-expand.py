@@ -75,7 +75,7 @@ show_mset(matches)
 # terms
 rset = xapian.RSet()
 for m in matches:
-    rset.add_document(m[xapian.MSET_DID])
+    rset.add_document(m.docid)
 
 # This is the "Expansion set" for the search: the 10 most relevant terms
 eset = enquire.get_eset(10, rset)

@@ -125,9 +125,9 @@ def SimpleOrQuery(input_terms):
     packages = []
     rset = xapian.RSet()
     for m in enquire.get_mset(0, 30):
-        rset.add_document(m[xapian.MSET_DID])
-        name = m[xapian.MSET_DOCUMENT].get_data()
-        score = m[xapian.MSET_PERCENT]
+        rset.add_document(m.docid)
+        name = m.document.get_data()
+        score = m.percent
         try:
             pkg = cache[name]
         except KeyError:

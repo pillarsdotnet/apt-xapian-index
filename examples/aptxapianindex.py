@@ -90,7 +90,7 @@ def show_mset(mset):
     for m in mset:
         # /var/lib/apt-xapian-index/README tells us that the Xapian document data
         # is the package name.
-        name = m[xapian.MSET_DOCUMENT].get_data()
+        name = m.document.get_data()
 
         # Get the package record out of the Apt cache, so we can retrieve the short
         # description
@@ -98,7 +98,7 @@ def show_mset(mset):
 
         # Print the match, together with the short description
         if pkg.candidate:
-            print "%i%% %s - %s" % (m[xapian.MSET_PERCENT], name, pkg.candidate.summary)
+            print "%i%% %s - %s" % (m.percent, name, pkg.candidate.summary)
 
 def readValueDB(pathname):
     """
