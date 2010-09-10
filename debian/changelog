@@ -15,7 +15,7 @@ apt-xapian-index (0.39) unstable; urgency=low
     doesn't exist.
   * Set better NAME sections in manual pages.
 
- -- Enrico Zini <enrico@debian.org>  Sat, 24 Jul 2010 18:39:33 +0100
+ -- Colin Watson <cjwatson@debian.org>  Fri, 10 Sep 2010 13:10:42 +0100
 
 apt-xapian-index (0.38) unstable; urgency=low
 
