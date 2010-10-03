@@ -325,15 +325,22 @@ class Indexer(object):
             if not mo: continue
             self.langs.add(urllib.unquote(mo.group(1)))
 
-        # Create the database directory if missing
+        # Ensure the database and cache directories exist
+        self.ensure_dir_exists(axi.XAPIANDBPATH)
+        self.ensure_dir_exists(axi.XAPIANCACHEPATH)
+
+    def ensure_dir_exists(self, pathname):
+        """
+        Create a directory if missing, but do not complain if it already exists
+        """
         try:
             # Try to create it anyway
-            os.mkdir(axi.XAPIANDBPATH)
+            os.mkdir(pathname)
         except OSError, e:
             if e.errno != errno.EEXIST:
                 # If we got an error besides path already existing, fail
                 raise
-            elif not os.path.isdir(axi.XAPIANDBPATH):
+            elif not os.path.isdir(pathname):
                 # If that path already exists, but is not a directory, also fail
                 raise
 
@@ -670,7 +677,7 @@ class Indexer(object):
         # Generate a new index name
         for idx in itertools.count(1):
             tmpidxfname = "index.%d" % idx
-            dbdir = axi.XAPIANDBPATH + "/" + tmpidxfname
+            dbdir = axi.XAPIANCACHEPATH + "/" + tmpidxfname
             if not os.path.exists(dbdir): break;
 
         if pkgfile:
@@ -685,20 +692,23 @@ class Indexer(object):
 
         #os.symlink(tmpidxfname, axi.XAPIANDBPATH + "/index.tmp")
         out = open(axi.XAPIANINDEX + ".tmp", "w")
-        print >>out, "auto", os.path.join(os.path.abspath(axi.XAPIANDBPATH), tmpidxfname)
+        print >>out, "auto", dbdir
         out.close()
         os.rename(axi.XAPIANINDEX + ".tmp", axi.XAPIANINDEX)
 
         # Remove all other index.* directories that are not the newly created one
-        for file in os.listdir(axi.XAPIANDBPATH):
-            if not file.startswith("index."): continue
-            # Only delete directories
-            if not os.path.isdir(axi.XAPIANDBPATH + "/" + file): continue
-            # Don't delete what we just created
-            if file == tmpidxfname: continue
-            fullpath = axi.XAPIANDBPATH + "/" + file
-            self.progress.verbose("Removing old index %s." % fullpath)
-            shutil.rmtree(fullpath)
+        def cleanoldcaches(dir):
+            for file in os.listdir(dir):
+                if not file.startswith("index."): continue
+                # Don't delete what we just created
+                if file == tmpidxfname: continue
+                fullpath = os.path.join(dir, file)
+                # Only delete directories
+                if not os.path.isdir(fullpath): continue
+                self.progress.verbose("Removing old index %s." % fullpath)
+                shutil.rmtree(fullpath)
+        cleanoldcaches(axi.XAPIANDBPATH)
+        cleanoldcaches(axi.XAPIANCACHEPATH)
 
         # Commit the changes and update the last update timestamp
         if not os.path.exists(axi.XAPIANDBSTAMP):

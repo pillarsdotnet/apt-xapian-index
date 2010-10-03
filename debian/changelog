@@ -1,3 +1,9 @@
+apt-xapian-index (0.40) unstable; urgency=low
+
+  * Xapian cache moved to /var/cache/apt-xapian-index. Closes: #594675.
+
+ -- Enrico Zini <enrico@debian.org>  Sun, 03 Oct 2010 11:39:28 +0100
+
 apt-xapian-index (0.39) unstable; urgency=low
 
   [ Enrico Zini ]

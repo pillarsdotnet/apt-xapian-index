@@ -32,6 +32,7 @@ XAPIANDBUPDATESOCK = os.path.join(XAPIANDBPATH, "update-socket")
 XAPIANDBVALUES = os.path.join(XAPIANDBPATH, "values")
 XAPIANDBDOC = os.path.join(XAPIANDBPATH, "README")
 XAPIANINDEX = os.path.join(XAPIANDBPATH, "index")
+XAPIANCACHEPATH = os.environ.get("AXI_CACHE_PATH", "/var/cache/apt-xapian-index")
 
 # Default value database in case one cannot be read
 DEFAULT_VALUES = dict(version=0, installedsize=1, packagesize=2)
