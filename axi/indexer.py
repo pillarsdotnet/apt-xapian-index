@@ -677,7 +677,7 @@ class Indexer(object):
         # Generate a new index name
         for idx in itertools.count(1):
             tmpidxfname = "index.%d" % idx
-            dbdir = axi.XAPIANCACHEPATH + "/" + tmpidxfname
+            dbdir = os.path.join(axi.XAPIANCACHEPATH, tmpidxfname)
             if not os.path.exists(dbdir): break;
 
         if pkgfile:
