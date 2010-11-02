@@ -1,3 +1,9 @@
+apt-xapian-index (0.41) UNRELEASED; urgency=low
+
+  * Fixed typo in dbus config
+
+ -- Enrico Zini <enrico@debian.org>  Tue, 02 Nov 2010 09:23:02 +0000
+
 apt-xapian-index (0.40) unstable; urgency=low
 
   * Xapian cache moved to /var/cache/apt-xapian-index. Closes: #594675.
