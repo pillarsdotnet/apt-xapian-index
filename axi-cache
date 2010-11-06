@@ -360,6 +360,8 @@ class Cmdline(object):
         self.db.set_query_args(args)
         if self.opts.sort:
             self.db.set_sort(self.opts.sort)
+        else:
+            self.db.set_sort(None)
         self.db.build_query()
 
         self.print_matches(self.db.get_matches())
