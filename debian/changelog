@@ -1,4 +1,4 @@
-apt-xapian-index (0.41) UNRELEASED; urgency=low
+apt-xapian-index (0.41) unstable; urgency=low
 
   * Fixed typo in dbus config
   * Fixed DeprecationWarning in set_sort_by_value. Closes: #601880.
