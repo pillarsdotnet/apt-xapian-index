@@ -34,8 +34,13 @@ class CatalogedTime:
         return dict(timestamp = os.path.getmtime(fname),
                     values = [
                         dict(name = "catalogedtime", desc = "Cataloged timestamp"),
-                        ]
-                    )
+                        ],
+                    sources = [
+                        dict(
+                            path=os.path.join(self.PERSISTANCE_DIR, self.CATALOGED_NAME),
+                            desc="first-seen information for every package"
+                        )
+                    ])
 
     def init(self, info, progress):
         """

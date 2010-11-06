@@ -356,12 +356,16 @@ class Cmdline(object):
 
     def do_info(self, args):
         import time
+        import datetime
+        import axi.indexer
+        # General info
         print "Main directory:", axi.XAPIANDBPATH
         try:
             cur_timestamp = os.path.getmtime(axi.XAPIANDBSTAMP)
             cur_time = time.strftime("%c", time.localtime(cur_timestamp))
             cur_time = "last updated: " + cur_time
         except e:
+            cur_timestamp = 0
             cur_time = "not available: " + str(e)
         print "Update timestamp: %s (%s)" % (axi.XAPIANDBSTAMP, cur_time)
         try:
@@ -373,6 +377,54 @@ class Cmdline(object):
         print "Index documentation:", axi.XAPIANDBDOC
         print "Index values documentation:", axi.XAPIANDBVALUES
         print "Data source plugins directory:", axi.PLUGINDIR
+
+        # Per-plugin info
+        all_plugins_names = set((x for x in os.listdir(axi.PLUGINDIR) if x.endswith(".py")))
+        for plugin in axi.indexer.Plugins():
+            all_plugins_names.remove(plugin.filename)
+            doc = plugin.obj.doc() or dict()
+            print "Plugin %s:" % plugin.filename
+            print "  Name:", doc.get("name", plugin.name)
+            print "  Description:", doc.get("shortDesc", "(unavailable)")
+            print "  Location:", os.path.join(axi.PLUGINDIR, plugin.filename)
+
+            # Last update status / whether an update is due
+            # TODO: check if the data from the plugin is present in the index
+            ts = plugin.info["timestamp"]
+            if cur_timestamp == 0:
+                print "  Status: enabled, not indexed"
+            elif ts == 0:
+                print "  Status: enabled, up to date"
+            elif ts <= cur_timestamp:
+                delta = datetime.timedelta(seconds=cur_timestamp-ts)
+                print "  Status: enabled, up to date (%s older than index)" % str(delta)
+            else:
+                delta = datetime.timedelta(seconds=ts-cur_timestamp)
+                print "  Status: enabled, needs indexing (%s newer than index)" % str(delta)
+
+            # Values provided by the plugin
+            vals = plugin.info.get("values", [])
+            if vals:
+                print "  Values:"
+                for v in vals:
+                    print "    %s: %s" % (v.get("name", "(unknown)"), v.get("desc", "(unknown)"))
+            else:
+                print "  Values: none"
+
+            # Data files used by the plugin
+            sources = plugin.info.get("sources", None)
+            if sources is not None:
+                if sources:
+                    print "  Sources:"
+                    for s in sources:
+                        print "    %s: %s" % (s.get("path", "(unknown)"), s.get("desc", "(unknown)"))
+                else:
+                    print "  Sources: none"
+        for plugin in sorted(all_plugins_names):
+            print "Plugin %s:" % plugin
+            print "  Location:", os.path.join(axi.PLUGINDIR, plugin)
+            print "  Status: disabled"
+
         return 0
 
     def do_search(self, args):

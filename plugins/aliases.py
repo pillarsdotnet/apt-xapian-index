@@ -6,6 +6,7 @@ AXI_ALIASES = os.environ.get("AXI_ALIASES", "/etc/apt-xapian-index/aliases/:/usr
 def read_db(progress=None):
     aliases = []
     maxts = 0
+    files = []
     for d in AXI_ALIASES.split(":"):
         if not os.path.isdir(d): continue
         for f in os.listdir(d):
@@ -15,17 +16,26 @@ def read_db(progress=None):
             if ts > maxts:
                 maxts = ts
             if progress: progress.verbose("Reading aliases from %s..." % fname)
-            for line in open(fname):
-                line = line.split()
+            info = dict(path=fname)
+            for idx, line in enumerate(open(fname)):
+                line = line.strip()
+                if idx == 0 and line[0] == '#':
+                    # Take a comment at start of file as file description
+                    info["desc"] = line[1:].strip()
+                    continue
                 # Skip comments and empty lines
-                if not line or line[0][0] == '#': continue
+                if not line or line[0] == '#': continue
+                line = line.split()
                 aliases.append(line)
-    return maxts, aliases
+            info.setdefault("desc", "synonyms for well-known terms")
+            files.append(info)
+    return maxts, aliases, files
 
 class Aliases:
-    def __init__(self, maxts, db):
+    def __init__(self, maxts, db, files):
         self.maxts = maxts
         self.db = db
+        self.files = files
 
     def info(self):
         """
@@ -45,7 +55,7 @@ class Aliases:
         the timestamp shows that this plugin is currently not needed, then the
         long initialisation can just be skipped.
         """
-        return dict(timestamp = self.maxts)
+        return dict(timestamp=self.maxts, sources=self.files)
 
     def init(self, info, progress):
         """
@@ -118,6 +128,6 @@ def init(progress=None, **kw):
     """
     Create and return the plugin object.
     """
-    maxts, db = read_db(progress)
+    maxts, db, files = read_db(progress)
     if not db: return None
-    return Aliases(maxts, db)
+    return Aliases(maxts, db, files)

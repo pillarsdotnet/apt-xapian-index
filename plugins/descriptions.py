@@ -26,7 +26,10 @@ class Descriptions:
         fname = apt_pkg.config.find_file("Dir::Cache::pkgcache")
         if not os.path.exists(fname):
             return dict(timestamp = 0)
-        return dict(timestamp = os.path.getmtime(fname))
+        return dict(
+                timestamp=os.path.getmtime(fname),
+                sources=[dict(path=fname, desc="APT index")],
+        )
 
     def init(self, info, progress):
         """

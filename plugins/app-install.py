@@ -95,6 +95,9 @@ class AppInstall(object):
                 timestamp = maxts,
                 values = [
                     dict(name = "app-popcon", desc = "app-install .desktop popcon rank"),
+                ],
+                sources = [
+                    dict(path=APPINSTALLDIR, desc=".desktop files provided by app-install-data"),
                 ])
 
     def init(self, info, progress):

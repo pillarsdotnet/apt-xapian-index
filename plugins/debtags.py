@@ -27,7 +27,10 @@ class Debtags:
         the timestamp shows that this plugin is currently not needed, then the
         long initialisation can just be skipped.
         """
-        return dict(timestamp = os.path.getmtime(DEBTAGSDB))
+        return dict(
+                timestamp=os.path.getmtime(DEBTAGSDB),
+                sources=[dict(path=DEBTAGSDB, desc="Debtags tag information")],
+        )
 
     def init(self, info, progress):
         """

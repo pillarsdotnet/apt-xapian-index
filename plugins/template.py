@@ -12,12 +12,18 @@ class Template:
          values (optional)
            an array of dicts { name: name, desc: description }, one for every
            numeric value indexed by this data source.
+         sources (optional)
+           ad array of dicts { path: pathname, desc: description }, one for
+           every data file accessed by this plugin. A directory can be provided
+           as path, meaning "it accesses all sorts of files inside this
+           directory": for example the APT index, or the app-install-data
+           files. Use [] to mean "no sources".
 
         Note that this method can be called before init.  The idea is that, if
         the timestamp shows that this plugin is currently not needed, then the
         long initialisation can just be skipped.
         """
-        return dict(timestamp = 0, values = [])
+        return dict(timestamp = 0, values = [], sources=[])
 
     def init(self, info, progress):
         """

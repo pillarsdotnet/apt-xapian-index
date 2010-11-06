@@ -1,8 +1,8 @@
 apt-xapian-index (0.50) UNRELEASED; urgency=low
 
-  * 
+  * Implemented axi-cache info. Closes: #602600
 
- -- Enrico Zini <enrico@debian.org>  Sat, 06 Nov 2010 15:18:49 +0000
+ -- Enrico Zini <enrico@debian.org>  Sat, 06 Nov 2010 17:33:36 +0000
 
 apt-xapian-index (0.41) unstable; urgency=low
 

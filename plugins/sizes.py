@@ -30,7 +30,9 @@ class Sizes:
                 values = [
                     dict(name = "installedsize", desc = "installed size"),
                     dict(name = "packagesize", desc = "package size")
-                ])
+                ],
+                sources=[dict(path=file, desc="APT index")],
+        )
 
     def doc(self):
         """

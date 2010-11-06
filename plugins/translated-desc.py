@@ -69,8 +69,12 @@ class TranslatedDescriptions:
         the timestamp shows that this plugin is currently not needed, then the
         long initialisation can just be skipped.
         """
-        maxts = max([0] + [os.path.getmtime(f) for l, f in translationFiles(self.langs)])
-        return dict(timestamp = maxts)
+        filelist = translationFiles(self.langs)
+        maxts = max([0] + [os.path.getmtime(f) for l, f in filelist])
+        return dict(
+                timestamp=maxts,
+                sources=[dict(path=f, desc="%s translation" % l) for l, f in filelist],
+        )
 
     def init(self, info, progress):
         """

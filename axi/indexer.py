@@ -76,6 +76,7 @@ class Plugins(list):
             kw["langs"] = self.scan_available_languages()
         progress = kw.get("progress", None)
 
+        self.disabled = []
         for fname in sorted(os.listdir(axi.PLUGINDIR)):
             # Skip non-pythons, hidden files and python sources starting with '_'
             if fname[0] in ['.', '_'] or not fname.endswith(".py"): continue
