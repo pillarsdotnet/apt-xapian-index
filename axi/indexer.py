@@ -65,6 +65,42 @@ class Addon:
         if func is not None:
             func(**kw)
 
+class Plugins(list):
+    def __init__(self, **kw):
+        """
+        Read the plugins, in sorted order.
+
+        Pass all the keyword args to the plugin init
+        """
+        if "langs" not in kw:
+            kw["langs"] = self.scan_available_languages()
+        progress = kw.get("progress", None)
+
+        for fname in sorted(os.listdir(axi.PLUGINDIR)):
+            # Skip non-pythons, hidden files and python sources starting with '_'
+            if fname[0] in ['.', '_'] or not fname.endswith(".py"): continue
+            fullname = os.path.join(axi.PLUGINDIR, fname)
+            if not os.path.isfile(fullname): continue
+            if progress: progress.verbose("Reading plugin %s." % fullname)
+            addon = Addon(fullname, **kw)
+            if addon.obj != None:
+                self.append(addon)
+
+    def scan_available_languages(self):
+        # Languages we index
+        langs = set()
+
+        # Look for files like: ftp.uk.debian.org_debian_dists_sid_main_i18n_Translation-it
+        # And extract the language code at the end
+        tfile = re.compile(r"_i18n_Translation-([^-]+)$")
+        for f in os.listdir(APTLISTDIR):
+            mo = tfile.search(f)
+            if not mo: continue
+            langs.add(urllib.unquote(mo.group(1)))
+
+        return langs
+
+
 class Progress:
     """
     Normal progress report to stdout
@@ -314,16 +350,8 @@ class Indexer(object):
         self.ds_timestamp = 0
         # Apt cache instantiated on demand
         self.apt_cache = None
-        # Languages we index
-        self.langs = set()
-
-        # Look for files like: ftp.uk.debian.org_debian_dists_sid_main_i18n_Translation-it
-        # And extract the language code at the end
-        tfile = re.compile(r"_i18n_Translation-([^-]+)$")
-        for f in os.listdir(APTLISTDIR):
-            mo = tfile.search(f)
-            if not mo: continue
-            self.langs.add(urllib.unquote(mo.group(1)))
+        # Loaded plugins
+        self.plugins = None
 
         # Ensure the database and cache directories exist
         self.ensure_dir_exists(axi.XAPIANDBPATH)
@@ -414,23 +442,6 @@ class Indexer(object):
         childProgress = ClientProgress(self.progress)
         childProgress.loop()
 
-    def readPlugins(self, **kw):
-        """
-        Read the addons, in sorted order.
-
-        Pass all the keyword args to the plugin init
-        """
-        self.addons = []
-        for fname in sorted(os.listdir(axi.PLUGINDIR)):
-            # Skip non-pythons, hidden files and python sources starting with '_'
-            if fname[0] in ['.', '_'] or not fname.endswith(".py"): continue
-            fullname = os.path.join(axi.PLUGINDIR, fname)
-            if not os.path.isfile(fullname): continue
-            self.progress.verbose("Reading plugin %s." % fullname)
-            addon = Addon(fullname, **kw)
-            if addon.obj != None:
-                self.addons.append(addon)
-
     def setupIndexing(self, force=False):
         """
         Setup indexing: read plugins, check timestamps...
@@ -444,16 +455,16 @@ class Indexer(object):
         # Read values database
         #values = readValueDB(VALUESCONF, progress)
 
-        # Read the addons, in sorted order
-        self.readPlugins(langs=self.langs, progress=self.progress)
+        # Read the plugins, in sorted order
+        self.plugins = Plugins(progress=self.progress)
 
         # Ensure that we have something to do
-        if len(self.addons) == 0:
+        if len(self.plugins) == 0:
             self.progress.notice("No indexing plugins found in %s" % axi.PLUGINDIR)
             return False
 
         # Get the most recent modification timestamp of the data sources
-        self.ds_timestamp = max([x.info['timestamp'] for x in self.addons])
+        self.ds_timestamp = max([x.info['timestamp'] for x in self.plugins])
 
         # Get the timestamp of the last database update
         try:
@@ -482,16 +493,16 @@ class Indexer(object):
         # Read existing value database to keep ids stable in a system
         self.values, self.values_desc = axi.readValueDB(quiet=True)
         values_seq = max(self.values.values()) + 1
-        for addon in self.addons:
+        for addon in self.plugins:
             for v in addon.info.get("values", []):
                 if v['name'] in self.values: continue
                 self.values[v['name']] = values_seq
                 values_seq += 1
                 self.values_desc[v['name']] = v['desc']
 
-        # Tell the addons to do the long initialisation bits
+        # Tell the plugins to do the long initialisation bits
         self.progress.verbose("Initializing plugins.")
-        for addon in self.addons:
+        for addon in self.plugins:
             addon.obj.init(dict(values = self.values), self.progress)
 
         return True
@@ -509,7 +520,7 @@ class Indexer(object):
         # document by exact package name match
         document.add_term("XP"+pkg.name)
         # Have all the various plugins index their things
-        for addon in self.addons:
+        for addon in self.plugins:
             addon.obj.index(document, pkg)
         return document
 
@@ -527,7 +538,7 @@ class Indexer(object):
         # document by exact package name match
         document.add_term("XP"+pkg["Package"])
         # Have all the various plugins index their things
-        for addon in self.addons:
+        for addon in self.plugins:
             addon.obj.indexDeb822(document, pkg)
         return document
 
@@ -609,7 +620,7 @@ class Indexer(object):
                                                     len(obsolete)))
 
         self.progress.begin("Updating Xapian index")
-        for a in self.addons: a.send_extra_info(db=db, aptcache=cache)
+        for a in self.plugins: a.send_extra_info(db=db, aptcache=cache)
         for idx, pkg in enumerate(cache):
             if idx % 1000 == 0: self.progress.progress(100*idx/count)
             if not pkg.candidate:
@@ -628,7 +639,7 @@ class Indexer(object):
             db.delete_document(docid)
 
         # finished
-        for a in self.addons:
+        for a in self.plugins:
             a.finished()
         db.flush()
         self.progress.end()
@@ -648,7 +659,7 @@ class Indexer(object):
 
     def buildIndex(self, pathname, documents, addoninfo={}):
         """
-        Create a new Xapian index with the content provided by the addons
+        Create a new Xapian index with the content provided by the plugins
         """
         self.progress.begin("Rebuilding Xapian index")
 
@@ -657,20 +668,20 @@ class Indexer(object):
         # It seems to be faster without transactions, at the moment
         #db.begin_transaction(False)
 
-        for a in self.addons: a.send_extra_info(db=db)
+        for a in self.plugins: a.send_extra_info(db=db)
 
         # Add all generated documents to the index
         for doc in documents:
             db.add_document(doc)
 
         #db.commit_transaction();
-        for a in self.addons: 
+        for a in self.plugins: 
             a.finished()
         db.flush()
         self.progress.end()
 
     def rebuild(self, pkgfile=None):
-        # Create a new Xapian index with the content provided by the addons
+        # Create a new Xapian index with the content provided by the plugins
         # Xapian takes care of preventing concurrent updates and removing the old
         # database if it's left over by a previous crashed update
 
@@ -683,7 +694,7 @@ class Indexer(object):
         if pkgfile:
             generator = self.gen_documents_deb822(pkgfile)
         else:
-            for a in self.addons: a.send_extra_info(aptcache=self.aptcache())
+            for a in self.plugins: a.send_extra_info(aptcache=self.aptcache())
             generator = self.gen_documents_apt()
         self.buildIndex(dbdir, generator)
 
@@ -754,7 +765,7 @@ class Indexer(object):
         self.progress.verbose("Writing documentation to %s." % pathname)
         # Collect the documentation
         docinfo = []
-        for addon in self.addons:
+        for addon in self.plugins:
             try:
                 doc = addon.obj.doc()
                 if doc != None:

@@ -354,6 +354,27 @@ class Cmdline(object):
             queryargs = queryargs[:-1]
         return queryargs, partial
 
+    def do_info(self, args):
+        import time
+        print "Main directory:", axi.XAPIANDBPATH
+        try:
+            cur_timestamp = os.path.getmtime(axi.XAPIANDBSTAMP)
+            cur_time = time.strftime("%c", time.localtime(cur_timestamp))
+            cur_time = "last updated: " + cur_time
+        except e:
+            cur_time = "not available: " + str(e)
+        print "Update timestamp: %s (%s)" % (axi.XAPIANDBSTAMP, cur_time)
+        try:
+            index_loc = open(axi.XAPIANINDEX).read().split(" ", 1)[1].strip()
+            index_loc = "pointing to " + index_loc
+        except e:
+            index_loc = "not available: " + str(e)
+        print "Index location: %s (%s)" % (axi.XAPIANINDEX, index_loc)
+        print "Index documentation:", axi.XAPIANDBDOC
+        print "Index values documentation:", axi.XAPIANDBVALUES
+        print "Data source plugins directory:", axi.PLUGINDIR
+        return 0
+
     def do_search(self, args):
         "search [terms]: start a new search"
         self.db = DB()
