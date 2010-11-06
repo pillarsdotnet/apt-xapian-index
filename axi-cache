@@ -359,7 +359,7 @@ class Cmdline(object):
         import datetime
         import axi.indexer
         # General info
-        print "Main directory:", axi.XAPIANDBPATH
+        print "Main data directory:", axi.XAPIANDBPATH
         try:
             cur_timestamp = os.path.getmtime(axi.XAPIANDBSTAMP)
             cur_time = time.strftime("%c", time.localtime(cur_timestamp))
@@ -374,56 +374,110 @@ class Cmdline(object):
         except e:
             index_loc = "not available: " + str(e)
         print "Index location: %s (%s)" % (axi.XAPIANINDEX, index_loc)
-        print "Index documentation:", axi.XAPIANDBDOC
-        print "Index values documentation:", axi.XAPIANDBVALUES
-        print "Data source plugins directory:", axi.PLUGINDIR
+        print "Documentation of index contents:", axi.XAPIANDBDOC
+        print "Documentation of available values:", axi.XAPIANDBVALUES
+        print "Plugin directory:", axi.PLUGINDIR
+
+        # Aggregated plugin information
+        # { name: { path=path, desc=desc, status=status } }
+        plugins = dict()
+
+        # Aggregated value information
+        # { valuename: { val=num, desc=shortdesc, plugins=[plugin names] } }
+        values, descs = axi.readValueDB()
+        values = dict(((a, dict(val=b, desc=descs[a], plugins=[])) for a, b in values.iteritems()))
+
+        # Aggregated data source information
+        # { pathname: { desc=shortdesc, plugins=[plugin names] } }
+        sources = dict()
 
         # Per-plugin info
         all_plugins_names = set((x for x in os.listdir(axi.PLUGINDIR) if x.endswith(".py")))
         for plugin in axi.indexer.Plugins():
             all_plugins_names.remove(plugin.filename)
             doc = plugin.obj.doc() or dict()
-            print "Plugin %s:" % plugin.filename
-            print "  Name:", doc.get("name", plugin.name)
-            print "  Description:", doc.get("shortDesc", "(unavailable)")
-            print "  Location:", os.path.join(axi.PLUGINDIR, plugin.filename)
 
             # Last update status / whether an update is due
             # TODO: check if the data from the plugin is present in the index
             ts = plugin.info["timestamp"]
             if cur_timestamp == 0:
-                print "  Status: enabled, not indexed"
+                status = "enabled, not indexed"
             elif ts == 0:
-                print "  Status: enabled, up to date"
+                status = "enabled, up to date"
             elif ts <= cur_timestamp:
                 delta = datetime.timedelta(seconds=cur_timestamp-ts)
-                print "  Status: enabled, up to date (%s older than index)" % str(delta)
+                status = "enabled, up to date (%s older than index)" % str(delta)
             else:
                 delta = datetime.timedelta(seconds=ts-cur_timestamp)
-                print "  Status: enabled, needs indexing (%s newer than index)" % str(delta)
+                status = "enabled, needs indexing (%s newer than index)" % str(delta)
 
-            # Values provided by the plugin
-            vals = plugin.info.get("values", [])
-            if vals:
-                print "  Values:"
-                for v in vals:
-                    print "    %s: %s" % (v.get("name", "(unknown)"), v.get("desc", "(unknown)"))
-            else:
-                print "  Values: none"
+            desc = doc.get("shortDesc", "(description unavailable)")
+            plugins[plugin.name] = dict(
+                    path=os.path.join(axi.PLUGINDIR, plugin.filename),
+                    desc=desc,
+                    status=status,
+            )
+
+            # Aggregate info about values
+            for v in plugin.info.get("values", []):
+                name = v.get("name", None)
+                if name is None: continue
+                if name not in values:
+                    values[name] = dict(val=None, desc=v.get("desc", "(unknown"), plugins=[])
+                values[name].setdefault("plugins", []).append(plugin.name)
 
             # Data files used by the plugin
-            sources = plugin.info.get("sources", None)
-            if sources is not None:
-                if sources:
-                    print "  Sources:"
-                    for s in sources:
-                        print "    %s: %s" % (s.get("path", "(unknown)"), s.get("desc", "(unknown)"))
-                else:
-                    print "  Sources: none"
+            for s in plugin.info.get("sources", []):
+                path = s.get("path", "(unknown)")
+                if path not in sources:
+                    sources[path] = dict(desc=s.get("desc", "(unknown)"), plugins=[])
+                sources[path].setdefault("plugins", []).append(plugin.name)
+
+        # Disabled plugins
         for plugin in sorted(all_plugins_names):
-            print "Plugin %s:" % plugin
-            print "  Location:", os.path.join(axi.PLUGINDIR, plugin)
-            print "  Status: disabled"
+            desc = doc.get("shortDesc", "(unavailable)")
+            name = os.path.splitext(plugin)[0]
+            plugins[name] = dict(
+                    path=os.path.join(axi.PLUGINDIR, plugin),
+                    desc="(plugin disabled, description unavailable)",
+                    status="disabled",
+            )
+
+        # Plugin information
+        # { name: { path=path, desc=desc, status=status } }
+        #print "Plugins:"
+        #maxname = max((len(x) for x in plugins.iterkeys()))
+        #for name, info in sorted(plugins.iteritems(), key=lambda x:x[0]):
+        #    print "  %s:" % info["path"]
+        #    print "    ", info["desc"]
+        print "Plugin status:"
+        maxname = max((len(x) for x in plugins.iterkeys()))
+        for name, info in sorted(plugins.iteritems(), key=lambda x:x[0]):
+            print " ", name.ljust(maxname), info["status"]
+
+        # Value information
+        print "Values:"
+        maxname = max((len(x) for x in values.iterkeys()))
+        print " ", "Value".ljust(maxname), "Code", "Provided by"
+        for name, val in sorted(values.iteritems(), key=lambda x:x[0]):
+            plugins = val.get("plugins", [])
+            if plugins:
+                provider = ", ".join(plugins)
+            else:
+                provider = "update-apt-xapian-index"
+            print " ", name.ljust(maxname), "%4d" % int(val["val"]), provider
+
+        # Source files information
+        print "Data sources:"
+        maxpath = 0
+        maxdesc = 0
+        for k, v in sources.iteritems():
+            if len(k) > maxpath: maxpath = len(k)
+            if len(v["desc"]) > maxdesc: maxdesc = len(v["desc"])
+        print " ", "Source".ljust(maxpath), "Description".ljust(maxdesc), "Used by"
+        for path, info in sources.iteritems():
+            provider = ", ".join(info.get("plugins", []))
+            print " ", path.ljust(maxpath), info["desc"].ljust(maxdesc), provider
 
         return 0
 
