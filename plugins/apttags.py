@@ -31,6 +31,11 @@ class AptTags:
         return dict(
                 timestamp=os.path.getmtime(file),
                 sources=[dict(path=file, desc="APT index")],
+                prefixes=[
+                    dict(idx="XT", qp="tag:", type="bool",
+                         desc="Debtags tag",
+                         ldesc="Debtags package categories"),
+                ],
         )
 
     def init(self, info, progress):

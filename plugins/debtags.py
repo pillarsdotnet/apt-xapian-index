@@ -30,6 +30,11 @@ class Debtags:
         return dict(
                 timestamp=os.path.getmtime(DEBTAGSDB),
                 sources=[dict(path=DEBTAGSDB, desc="Debtags tag information")],
+                prefixes=[
+                    dict(idx="XT", qp="tag:", type="bool",
+                         desc="Debtags tag",
+                         ldesc="Debtags package categories"),
+                ],
         )
 
     def init(self, info, progress):

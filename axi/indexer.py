@@ -728,7 +728,54 @@ class Indexer(object):
         os.utime(axi.XAPIANDBSTAMP, (self.ds_timestamp, self.ds_timestamp))
 
         self.writeValues()
+        self.writePrefixes()
         self.writeDoc()
+
+    def writePrefixes(self, pathname=axi.XAPIANDBPREFIXES):
+        """
+        Write the prefix information on the given file
+        """
+        self.progress.verbose("Writing prefix information to %s." % pathname)
+        out = open(pathname+".tmp", "w")
+
+        print >>out, textwrap.dedent("""
+        # This file contains the information about keyword prefixes used in the
+        # APT Xapian index.
+        #
+        # Xapian allows to prefix some terms so they can be told apart from
+        # normal keywords: this is used for example with Debtags tags, and
+        # stemmed forms.
+        #
+        # This file lists terms with their index prefix, their queryparser
+        # prefix, whether queryparser should treat it as boolean or
+        # probabilistic and a short description.
+        """).lstrip()
+
+        # Aggregate and normalise prefix information from all the plugins
+        prefixes = dict()
+        for addon in self.plugins:
+            for p in addon.info.get("prefixes", []):
+                idx = p.get("idx", None)
+                if idx is None: continue
+                qp = p.get("qp", None)
+                type = p.get("type", None)
+                desc = p.get("desc", None)
+                # TODO: warn of inconsistencies (plugins that disagree on qp or type)
+                old = prefixes.setdefault(idx, dict())
+                if qp: old.setdefault("qp", qp)
+                if type: old.setdefault("type", type)
+                if desc: old.setdefault("desc", desc)
+
+        for name, info in sorted(prefixes.iteritems(), key=lambda x: x[0]):
+            print >>out, "%s\t%s\t%s\t# %s" % (
+                name,
+                info.get("qp", "-"),
+                info.get("type", "-"),
+                info.get("desc", "(description is missing)"))
+
+        out.close()
+        # Atomic update of the documentation
+        os.rename(pathname+".tmp", pathname)
 
     def writeValues(self, pathname=axi.XAPIANDBVALUES):
         """

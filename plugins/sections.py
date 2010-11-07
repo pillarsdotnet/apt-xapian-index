@@ -28,6 +28,11 @@ class Sections:
         return dict(
                 timestamp=os.path.getmtime(file),
                 sources=[dict(path=file, desc="APT index")],
+                prefixes=[
+                    dict(idx="XS", qp="sec:", type="bool",
+                         desc="Package section",
+                         ldesc="Debian package section, max une per package"),
+                ],
         )
 
     def init(self, info, progress):
