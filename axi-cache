@@ -374,9 +374,14 @@ class Cmdline(object):
         except e:
             index_loc = "not available: " + str(e)
         print "Index location: %s (%s)" % (axi.XAPIANINDEX, index_loc)
-        print "Documentation of index contents:", axi.XAPIANDBDOC
-        print "Documentation of available prefixes:", axi.XAPIANDBPREFIXES
-        print "Documentation of available values:", axi.XAPIANDBVALUES
+        def fileinfo(fname):
+            if os.path.exists(fname):
+                return fname
+            else:
+                return fname + " (available from next reindex)"
+        print "Documentation of index contents:", fileinfo(axi.XAPIANDBDOC)
+        print "Documentation of available prefixes:", fileinfo(axi.XAPIANDBPREFIXES)
+        print "Documentation of available values:", fileinfo(axi.XAPIANDBVALUES)
         print "Plugin directory:", axi.PLUGINDIR
 
         # Aggregated plugin information
