@@ -375,6 +375,7 @@ class Cmdline(object):
             index_loc = "not available: " + str(e)
         print "Index location: %s (%s)" % (axi.XAPIANINDEX, index_loc)
         print "Documentation of index contents:", axi.XAPIANDBDOC
+        print "Documentation of available prefixes:", axi.XAPIANDBPREFIXES
         print "Documentation of available values:", axi.XAPIANDBVALUES
         print "Plugin directory:", axi.PLUGINDIR
 
