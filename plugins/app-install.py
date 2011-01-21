@@ -6,7 +6,6 @@ except ImportError, e:
     HAS_XDG=False
 
 import axi.indexer
-import apt
 import xapian
 import os, os.path
 
