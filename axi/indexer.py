@@ -317,13 +317,15 @@ class Indexer(object):
         # Languages we index
         self.langs = set()
 
-        # Look for files like: ftp.uk.debian.org_debian_dists_sid_main_i18n_Translation-it
-        # And extract the language code at the end
-        tfile = re.compile(r"_i18n_Translation-([^-]+)$")
-        for f in os.listdir(APTLISTDIR):
-            mo = tfile.search(f)
-            if not mo: continue
-            self.langs.add(urllib.unquote(mo.group(1)))
+        # Skip if we are not running on Debian
+        if os.path.exists(APTLISTDIR):
+            # Look for files like: ftp.uk.debian.org_debian_dists_sid_main_i18n_Translation-it
+            # And extract the language code at the end
+            tfile = re.compile(r"_i18n_Translation-([^-]+)$")
+            for f in os.listdir(APTLISTDIR):
+                mo = tfile.search(f)
+                if not mo: continue
+                self.langs.add(urllib.unquote(mo.group(1)))
 
         # Ensure the database and cache directories exist
         self.ensure_dir_exists(axi.XAPIANDBPATH)
