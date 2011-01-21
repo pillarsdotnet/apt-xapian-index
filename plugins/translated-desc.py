@@ -73,6 +73,7 @@ class TranslatedDescriptions:
         the timestamp shows that this plugin is currently not needed, then the
         long initialisation can just be skipped.
         """
+        if not HAS_APT: return dict(timestamp = 0)
         maxts = max([0] + [os.path.getmtime(f) for l, f in translationFiles(self.langs)])
         return dict(timestamp = maxts)
 

@@ -27,6 +27,7 @@ class Descriptions:
         the timestamp shows that this plugin is currently not needed, then the
         long initialisation can just be skipped.
         """
+        if not HAS_APT: return dict(timestamp = 0)
         fname = apt_pkg.config.find_file("Dir::Cache::pkgcache")
         if not os.path.exists(fname):
             return dict(timestamp = 0)

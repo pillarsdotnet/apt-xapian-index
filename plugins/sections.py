@@ -13,7 +13,7 @@ class Sections:
         Return general information about the plugin.
 
         The information returned is a dict with various keywords:
-         
+
          timestamp (required)
            the last modified timestamp of this data source.  This will be used
            to see if we need to update the database or not.  A timestamp of 0
@@ -26,6 +26,7 @@ class Sections:
         the timestamp shows that this plugin is currently not needed, then the
         long initialisation can just be skipped.
         """
+        if not HAS_APT: return dict(timestamp = 0)
         file = apt_pkg.config.find_file("Dir::Cache::pkgcache")
         if not os.path.exists(file):
             return dict(timestamp = 0)
