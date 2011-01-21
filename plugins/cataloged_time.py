@@ -1,4 +1,8 @@
-import apt_pkg
+try:
+    import apt_pkg
+    HAS_APT=True
+except ImportError:
+    HAS_APT=False
 import cPickle
 import os
 import os.path
@@ -121,5 +125,6 @@ def init(**kw):
     """
     Create and return the plugin object.
     """
+    if not HAS_APT: return None
     apt_pkg.init_config()
     return CatalogedTime()

@@ -1,5 +1,9 @@
-import apt
-import apt_pkg
+try:
+    import apt
+    import apt_pkg
+    HAS_APT=True
+except ImportError:
+    HAS_APT=False
 import xapian
 import os, os.path
 

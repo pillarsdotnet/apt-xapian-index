@@ -1,6 +1,12 @@
 # Add debtags tags to the index
 
-import re, os, os.path, apt, apt_pkg
+try:
+    import apt
+    import apt_pkg
+    HAS_APT=True
+except ImportError:
+    HAS_APT=False
+import re, os, os.path
 
 DEBTAGSDB = "/var/lib/debtags/package-tags"
 
