@@ -71,7 +71,7 @@ class Sections:
         """
         sec = pkg.section
         if sec:
-            document.add_term("XS"+sec)
+            document.add_term("XS"+sec.lower())
 
     def indexDeb822(self, document, pkg):
         """
@@ -85,7 +85,7 @@ class Sections:
         """
         sec = pkg["Section"]
         if sec:
-            document.add_term("XS"+sec)
+            document.add_term("XS"+sec.lower())
 
 def init(**kw):
     """
