@@ -556,21 +556,26 @@ class Indexer(object):
             if idx % 200 == 0: self.progress.progress(100*idx/count)
             yield self.get_document_from_apt(pkg)
 
-    def gen_documents_deb822(self, fname):
+    def gen_documents_deb822(self, fnames):
         try:
             from debian import deb822
         except ImportError:
             from debian_bundle import deb822
-        infd = open(fname)
-        # Get file size to compute progress
-        total = os.fstat(infd.fileno())[6]
-        for idx, pkg in enumerate(deb822.Deb822.iter_paragraphs(infd)):
-            # Print approximate progress by checking the current read position
-            # against the file size
-            if total > 0 and idx % 200 == 0:
-                cur = infd.tell()
-                self.progress.progress(100*cur/total)
-            yield self.get_document_from_deb822(pkg)
+        seen = set()
+        for fname in fnames:
+            infd = open(fname)
+            # Get file size to compute progress
+            total = os.fstat(infd.fileno())[6]
+            for idx, pkg in enumerate(deb822.Deb822.iter_paragraphs(infd)):
+                name = pkg["Package"]
+                if name in seen: continue
+                seen.add(name)
+                # Print approximate progress by checking the current read position
+                # against the file size
+                if total > 0 and idx % 200 == 0:
+                    cur = infd.tell()
+                    self.progress.progress(100*cur/total)
+                yield self.get_document_from_deb822(pkg)
 
     def compareCacheToDb(self, cache, db):
         """
@@ -681,7 +686,7 @@ class Indexer(object):
         db.flush()
         self.progress.end()
 
-    def rebuild(self, pkgfile=None):
+    def rebuild(self, pkgfiles=None):
         # Create a new Xapian index with the content provided by the plugins
         # Xapian takes care of preventing concurrent updates and removing the old
         # database if it's left over by a previous crashed update
@@ -692,8 +697,8 @@ class Indexer(object):
             dbdir = os.path.join(axi.XAPIANCACHEPATH, tmpidxfname)
             if not os.path.exists(dbdir): break;
 
-        if pkgfile:
-            generator = self.gen_documents_deb822(pkgfile)
+        if pkgfiles:
+            generator = self.gen_documents_deb822(pkgfiles)
         else:
             for a in self.plugins: a.send_extra_info(aptcache=self.aptcache())
             generator = self.gen_documents_apt()
