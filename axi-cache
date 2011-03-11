@@ -304,6 +304,20 @@ if not helponly:
                 return
             self.cache.remove_option("last", key)
 
+        def get_rdeps(self, name, pfx):
+            "Return all the rdeps of type @pfx for package @name"
+            enquire = xapian.Enquire(self.db)
+            enquire.set_query(xapian.Query(pfx+name))
+            first = 0
+            while True:
+                found = 0
+                for m in enquire.get_mset(first, first + 20):
+                    found += 1
+                    yield m.document.get_data()
+                if found < 20:
+                    break
+                first += 20
+
 class Cmdline(object):
     BOOLWORDS = set(["and", "or", "not"])
 
@@ -641,8 +655,31 @@ class Cmdline(object):
 
     def do_rdepends(self, args):
         "rdepends pkgname[s]: run apt-cache rdepends pkgname[s]"
-        os.execvp("/usr/bin/apt-cache", ["apt-cache", "rdepends"] + args)
+        db = DB()
+        for name in args:
+            print name
+            print "Reverse Depends:"
+            for pfx in ("XRD", "XRR", "XRS", "XRE", "XRP", "XRB", "XRC"):
+                for pkg in db.get_rdeps(name, pfx):
+                    print " ", pkg
     complete_rdepends = complete_show
+
+    def do_rdetails(self, args):
+        "rdetails pkgname[s]: show details of reverse relationships for the given packages"
+        db = DB()
+        for name in args:
+            for pfx, tag in (
+                    ("XRD", "dep"),
+                    ("XRR", "rec"),
+                    ("XRS", "sug"),
+                    ("XRE", "enh"),
+                    ("XRP", "pre"),
+                    ("XRB", "bre"),
+                    ("XRC", "con")):
+                deps = list(db.get_rdeps(name, pfx))
+                if not deps: continue
+                print name, tag, " ".join(deps)
+    complete_rdetails = complete_show
 
     def do_policy(self, args):
         "policy pkgname[s]: run apt-cache policy pkgname[s]"
