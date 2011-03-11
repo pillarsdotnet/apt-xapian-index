@@ -36,7 +36,7 @@ class Sections:
                 prefixes=[
                     dict(idx="XS", qp="sec:", type="bool",
                          desc="Package section",
-                         ldesc="Debian package section, max une per package"),
+                         ldesc="Debian package section, max one per package"),
                 ],
         )
 
