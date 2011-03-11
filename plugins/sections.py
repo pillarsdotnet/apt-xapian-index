@@ -1,5 +1,9 @@
-import apt
-import apt_pkg
+try:
+    import apt
+    import apt_pkg
+    HAS_APT=True
+except ImportError:
+    HAS_APT=False
 import xapian
 import os, os.path
 
@@ -9,7 +13,7 @@ class Sections:
         Return general information about the plugin.
 
         The information returned is a dict with various keywords:
-         
+
          timestamp (required)
            the last modified timestamp of this data source.  This will be used
            to see if we need to update the database or not.  A timestamp of 0
@@ -22,6 +26,7 @@ class Sections:
         the timestamp shows that this plugin is currently not needed, then the
         long initialisation can just be skipped.
         """
+        if not HAS_APT: return dict(timestamp = 0)
         file = apt_pkg.config.find_file("Dir::Cache::pkgcache")
         if not os.path.exists(file):
             return dict(timestamp = 0)
@@ -74,7 +79,7 @@ class Sections:
         """
         sec = pkg.section
         if sec:
-            document.add_term("XS"+sec)
+            document.add_term("XS"+sec.lower())
 
     def indexDeb822(self, document, pkg):
         """
@@ -88,7 +93,7 @@ class Sections:
         """
         sec = pkg["Section"]
         if sec:
-            document.add_term("XS"+sec)
+            document.add_term("XS"+sec.lower())
 
 def init(**kw):
     """

@@ -1,4 +1,8 @@
-import apt
+try:
+    import apt
+    HAS_APT=True
+except ImportError:
+    HAS_APT=False
 import xapian
 import re
 import os, os.path, urllib
@@ -69,6 +73,7 @@ class TranslatedDescriptions:
         the timestamp shows that this plugin is currently not needed, then the
         long initialisation can just be skipped.
         """
+        if not HAS_APT: return dict(timestamp = 0)
         filelist = translationFiles(self.langs)
         maxts = max([0] + [os.path.getmtime(f) for l, f in filelist])
         return dict(
@@ -149,6 +154,7 @@ def init(langs=None, **kw):
     """
     Create and return the plugin object.
     """
+    if not HAS_APT: return None
     if not langs: return None
     files = [f for l, f in translationFiles(langs)]
     if len(files) == 0:

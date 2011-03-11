@@ -1,6 +1,12 @@
 # Add debtags tags to the index
 
-import re, os, os.path, apt, apt_pkg
+try:
+    import apt
+    import apt_pkg
+    HAS_APT=True
+except ImportError:
+    HAS_APT=False
+import re, os, os.path
 
 DEBTAGSDB = "/var/lib/debtags/package-tags"
 
@@ -23,6 +29,7 @@ class AptTags:
         the timestamp shows that this plugin is currently not needed, then the
         long initialisation can just be skipped.
         """
+        if not HAS_APT: return dict(timestamp = 0)
         self.re_expand = re.compile(r"\b([^{]+)\{([^}]+)\}")
         self.re_split = re.compile(r"\s*,\s*")
         file = apt_pkg.config.find_file("Dir::Cache::pkgcache")

@@ -704,7 +704,7 @@ class Indexer(object):
 
         #os.symlink(tmpidxfname, axi.XAPIANDBPATH + "/index.tmp")
         out = open(axi.XAPIANINDEX + ".tmp", "w")
-        print >>out, "auto", dbdir
+        print >>out, "auto", os.path.abspath(dbdir)
         out.close()
         os.rename(axi.XAPIANINDEX + ".tmp", axi.XAPIANINDEX)
 

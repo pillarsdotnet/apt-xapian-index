@@ -1,5 +1,9 @@
-import apt
-import apt_pkg
+try:
+    import apt
+    import apt_pkg
+    HAS_APT=True
+except ImportError:
+    HAS_APT=False
 import xapian
 import re
 import os, os.path
@@ -23,6 +27,7 @@ class Descriptions:
         the timestamp shows that this plugin is currently not needed, then the
         long initialisation can just be skipped.
         """
+        if not HAS_APT: return dict(timestamp = 0)
         fname = apt_pkg.config.find_file("Dir::Cache::pkgcache")
         if not os.path.exists(fname):
             return dict(timestamp = 0)
@@ -99,6 +104,9 @@ class Descriptions:
         version = pkg.candidate
         if version is not None:
             self.indexer.index_text_without_positions(version.raw_description)
+    if not HAS_APT:
+        def index(self, document, pkg):
+            pass
 
     def indexDeb822(self, document, pkg):
         """
@@ -128,5 +136,6 @@ def init(**kw):
     """
     Create and return the plugin object.
     """
-    apt_pkg.init_config()
+    if HAS_APT:
+        apt_pkg.init_config()
     return Descriptions()

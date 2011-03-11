@@ -1,4 +1,8 @@
-import apt_pkg
+try:
+    import apt_pkg
+    HAS_APT=True
+except ImportError:
+    HAS_APT=False
 import cPickle
 import os
 import os.path
@@ -28,6 +32,7 @@ class CatalogedTime:
         the timestamp shows that this plugin is currently not needed, then the
         long initialisation can just be skipped.
         """
+        if not HAS_APT: return dict(timestamp = 0)
         fname = apt_pkg.config.find_file("Dir::Cache::pkgcache")
         if not os.path.exists(fname):
             return dict(timestamp = 0)
@@ -126,5 +131,6 @@ def init(**kw):
     """
     Create and return the plugin object.
     """
+    if not HAS_APT: return None
     apt_pkg.init_config()
     return CatalogedTime()
