@@ -94,7 +94,7 @@ if not locked:
     sys.exit(0)
 
 # Set up the indexer and check that we have something to do
-if not indexer.setupIndexing(force=opts.force):
+if not indexer.setupIndexing(force=opts.force, system=opts.pkgfile is None):
     sys.exit(0)
 
 if opts.update:

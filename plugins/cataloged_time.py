@@ -33,6 +33,8 @@ class CatalogedTime:
         long initialisation can just be skipped.
         """
         if not HAS_APT: return dict(timestamp = 0)
+        if not hasattr(apt_pkg, "config"):
+            return dict(timestamp = 0)
         fname = apt_pkg.config.find_file("Dir::Cache::pkgcache")
         if not os.path.exists(fname):
             return dict(timestamp = 0)
@@ -132,5 +134,4 @@ def init(**kw):
     Create and return the plugin object.
     """
     if not HAS_APT: return None
-    apt_pkg.init_config()
     return CatalogedTime()
