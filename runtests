@@ -1,6 +1,5 @@
 #!/bin/sh
 export AXI_PLUGIN_DIR=`pwd`/plugins
-export AXI_VALUES_CONF=`pwd`/xapian-index-values.conf
 export AXI_DB_PATH=`pwd`/testdb
 export AXI_CACHE_PATH=`pwd`/testdb
 export PYTHONPATH="$PYTHONPATH:`pwd`"
