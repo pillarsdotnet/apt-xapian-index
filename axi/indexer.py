@@ -54,7 +54,10 @@ class Addon:
         except TypeError:
             self.obj = self.module.init()
         if self.obj:
-            self.info = self.obj.info()
+            try:
+                self.info = self.obj.info(**kw)
+            except TypeError:
+                self.info = self.obj.info()
 
     def finished(self):
         if hasattr(self.obj, "finished"):
@@ -393,6 +396,7 @@ class Indexer(object):
             ##warnings.simplefilter('ignore', FutureWarning)
             #warnings.filterwarnings("ignore","apt API not stable yet")
             import apt
+            import apt_pkg
             #warnings.resetwarnings()
 
             if self.quietapt:
@@ -408,6 +412,7 @@ class Indexer(object):
                 aptprogress = None
 
             # memonly=True: force apt to not write a pkgcache.bin
+            apt_pkg.init_config()
             self.apt_cache = apt.Cache(memonly=True, progress=aptprogress)
         return self.apt_cache
 
@@ -443,7 +448,7 @@ class Indexer(object):
         childProgress = ClientProgress(self.progress)
         childProgress.loop()
 
-    def setupIndexing(self, force=False):
+    def setupIndexing(self, force=False, system=True):
         """
         Setup indexing: read plugins, check timestamps...
 
@@ -457,7 +462,7 @@ class Indexer(object):
         #values = readValueDB(VALUESCONF, progress)
 
         # Read the plugins, in sorted order
-        self.plugins = Plugins(progress=self.progress)
+        self.plugins = Plugins(progress=self.progress, system=system)
 
         # Ensure that we have something to do
         if len(self.plugins) == 0:

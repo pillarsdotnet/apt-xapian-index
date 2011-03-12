@@ -8,7 +8,7 @@ import xapian
 import os, os.path
 
 class Sections:
-    def info(self):
+    def info(self, **kw):
         """
         Return general information about the plugin.
 
@@ -26,12 +26,17 @@ class Sections:
         the timestamp shows that this plugin is currently not needed, then the
         long initialisation can just be skipped.
         """
-        if not HAS_APT: return dict(timestamp = 0)
-        file = apt_pkg.config.find_file("Dir::Cache::pkgcache")
-        if not os.path.exists(file):
-            return dict(timestamp = 0)
+        if kw.get("system", True):
+            if not HAS_APT: return dict(timestamp = 0)
+            file = apt_pkg.config.find_file("Dir::Cache::pkgcache")
+            if not os.path.exists(file):
+                return dict(timestamp = 0)
+            ts = os.path.getmtime(file)
+        else:
+            file = "(stdin)"
+            ts = 0
         return dict(
-                timestamp=os.path.getmtime(file),
+                timestamp=ts,
                 sources=[dict(path=file, desc="APT index")],
                 prefixes=[
                     dict(idx="XS", qp="sec:", type="bool",

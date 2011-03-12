@@ -32,6 +32,8 @@ class AptTags:
         if not HAS_APT: return dict(timestamp = 0)
         self.re_expand = re.compile(r"\b([^{]+)\{([^}]+)\}")
         self.re_split = re.compile(r"\s*,\s*")
+        if not hasattr(apt_pkg, "config"):
+            return dict(timestamp = 0)
         file = apt_pkg.config.find_file("Dir::Cache::pkgcache")
         if not os.path.exists(file):
             return dict(timestamp = 0)
