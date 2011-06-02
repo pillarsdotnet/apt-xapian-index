@@ -46,7 +46,7 @@ class CatalogedTime:
         if not hasattr(apt_pkg, "config"): return res
         fname = apt_pkg.config.find_file("Dir::Cache::pkgcache")
         if not os.path.exists(fname): return res
-        res["timestamp"] = os.path.getmtime(fname),
+        res["timestamp"] = os.path.getmtime(fname)
         return res
 
     def init(self, info, progress):
