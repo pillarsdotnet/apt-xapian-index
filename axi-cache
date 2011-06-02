@@ -369,6 +369,7 @@ class Cmdline(object):
         return queryargs, partial
 
     def do_info(self, args):
+        "info: print information about the apt-xapian-index environment"
         import time
         import datetime
         import axi.indexer
