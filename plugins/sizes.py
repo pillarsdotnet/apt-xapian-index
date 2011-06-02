@@ -26,23 +26,24 @@ class Sizes:
         the timestamp shows that this plugin is currently not needed, then the
         long initialisation can just be skipped.
         """
+        res = dict(
+                timestamp=0,
+                values=[
+                    dict(name = "installedsize", desc = "installed size"),
+                    dict(name = "packagesize", desc = "package size")
+                ],
+        )
         if kw.get("system", True):
-            if not HAS_APT: return dict(timestamp = 0)
+            if not HAS_APT: return res
             file = apt_pkg.config.find_file("Dir::Cache::pkgcache")
-            if not os.path.exists(file):
-                return dict(timestamp = 0)
+            if not os.path.exists(file): return res
             ts = os.path.getmtime(file)
         else:
             file = "(stdin)"
             ts = 0
-        return dict(
-                timestamp = ts,
-                values = [
-                    dict(name = "installedsize", desc = "installed size"),
-                    dict(name = "packagesize", desc = "package size")
-                ],
-                sources=[dict(path=file, desc="APT index")],
-        )
+        res["sources"] = [dict(path=file, desc="APT index")],
+        res["timestamp"] = ts
+        return res
 
     def doc(self):
         """

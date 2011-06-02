@@ -27,15 +27,8 @@ class Descriptions:
         the timestamp shows that this plugin is currently not needed, then the
         long initialisation can just be skipped.
         """
-        if not HAS_APT: return dict(timestamp = 0)
-        if not hasattr(apt_pkg, "config"):
-            return dict(timestamp = 0)
-        fname = apt_pkg.config.find_file("Dir::Cache::pkgcache")
-        if not os.path.exists(fname):
-            return dict(timestamp = 0)
-        return dict(
-                timestamp=os.path.getmtime(fname),
-                sources=[dict(path=fname, desc="APT index")],
+        res = dict(
+                timestamp=0,
                 prefixes=[
                     dict(idx="Z", qp=None, type=None,
                          desc="Stemmed forms of keywords",
@@ -43,6 +36,13 @@ class Descriptions:
                                " TermGenerator and matched by QueryParser"),
                 ],
         )
+        if not HAS_APT: return res
+        if not hasattr(apt_pkg, "config"): return res
+        fname = apt_pkg.config.find_file("Dir::Cache::pkgcache")
+        if not os.path.exists(fname): return res
+        res["sources"] = [dict(path=fname, desc="APT index")]
+        res["timestamp"] = os.path.getmtime(fname)
+        return res
 
     def init(self, info, progress):
         """

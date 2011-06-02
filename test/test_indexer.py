@@ -72,7 +72,7 @@ class TestIndexer(tools.AxiTestBase):
         self.assert_(self.indexer.setupIndexing())
 
         # Perform a rebuild
-        self.indexer.rebuild(pkgfile)
+        self.indexer.rebuild([pkgfile])
 
         # Close the indexer
         self.indexer = None

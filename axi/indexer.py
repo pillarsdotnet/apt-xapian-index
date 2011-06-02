@@ -509,7 +509,7 @@ class Indexer(object):
         # Tell the plugins to do the long initialisation bits
         self.progress.verbose("Initializing plugins.")
         for addon in self.plugins:
-            addon.obj.init(dict(values = self.values), self.progress)
+            addon.obj.init(dict(values=self.values), self.progress)
 
         return True
 

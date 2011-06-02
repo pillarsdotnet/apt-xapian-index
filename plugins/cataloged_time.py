@@ -32,22 +32,22 @@ class CatalogedTime:
         the timestamp shows that this plugin is currently not needed, then the
         long initialisation can just be skipped.
         """
-        if not HAS_APT: return dict(timestamp = 0)
-        if not hasattr(apt_pkg, "config"):
-            return dict(timestamp = 0)
+        res = dict(timestamp=0,
+                   values=[
+                       dict(name="catalogedtime", desc="Cataloged timestamp"),
+                       ],
+                   sources=[
+                       dict(
+                           path=os.path.join(self.PERSISTANCE_DIR, self.CATALOGED_NAME),
+                           desc="first-seen information for every package"
+                       )
+                   ])
+        if not HAS_APT: return res
+        if not hasattr(apt_pkg, "config"): return res
         fname = apt_pkg.config.find_file("Dir::Cache::pkgcache")
-        if not os.path.exists(fname):
-            return dict(timestamp = 0)
-        return dict(timestamp = os.path.getmtime(fname),
-                    values = [
-                        dict(name = "catalogedtime", desc = "Cataloged timestamp"),
-                        ],
-                    sources = [
-                        dict(
-                            path=os.path.join(self.PERSISTANCE_DIR, self.CATALOGED_NAME),
-                            desc="first-seen information for every package"
-                        )
-                    ])
+        if not os.path.exists(fname): return res
+        res["timestamp"] = os.path.getmtime(fname),
+        return res
 
     def init(self, info, progress):
         """
