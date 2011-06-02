@@ -487,7 +487,7 @@ class Indexer(object):
             self.progress.verbose("Most recent update for: %s." % time.ctime(cur_timestamp))
 
         # See if we need an update
-        if int(self.ds_timestamp+.5) <= int(cur_timestamp+0.5):
+        if cur_timestamp != 0 and int(self.ds_timestamp+.5) <= int(cur_timestamp+0.5):
             if force:
                 self.progress.notice("The index %s is up to date, but rebuilding anyway as requested." % axi.XAPIANDBPATH)
             else:
@@ -666,7 +666,8 @@ class Indexer(object):
         # Update the index timestamp
         if not os.path.exists(axi.XAPIANDBSTAMP):
             open(axi.XAPIANDBSTAMP, "w").close()
-        os.utime(axi.XAPIANDBSTAMP, (self.ds_timestamp, self.ds_timestamp))
+        if self.ds_timestamp > 0:
+            os.utime(axi.XAPIANDBSTAMP, (self.ds_timestamp, self.ds_timestamp))
 
     def buildIndex(self, pathname, documents, addoninfo={}):
         """
@@ -735,7 +736,8 @@ class Indexer(object):
         # Commit the changes and update the last update timestamp
         if not os.path.exists(axi.XAPIANDBSTAMP):
             open(axi.XAPIANDBSTAMP, "w").close()
-        os.utime(axi.XAPIANDBSTAMP, (self.ds_timestamp, self.ds_timestamp))
+        if self.ds_timestamp > 0:
+            os.utime(axi.XAPIANDBSTAMP, (self.ds_timestamp, self.ds_timestamp))
 
         self.writeValues()
         self.writePrefixes()
