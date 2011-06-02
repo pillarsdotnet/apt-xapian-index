@@ -405,7 +405,7 @@ class Indexer(object):
                         pass
                     def done(self):
                         pass
-                    def update(self,percent):
+                    def update(self,percent=None):
                         pass
                 aptprogress = AptSilentProgress()
             else:

@@ -1,11 +1,13 @@
-apt-xapian-index (0.50) UNRELEASED; urgency=low
+apt-xapian-index (0.43) unstable; urgency=low
 
   * Implemented axi-cache info. Closes: #602600
   * Added relations plugin to index package relations.
   * Implemented axi-cache rdepends using the index.
   * Implemented axi-cache rdetails to show details of reverse dependencies.
+  * Changed apt.progress.text.OpProgress subclass signature to match API.
+    Closes: #628560
 
- -- Enrico Zini <enrico@debian.org>  Fri, 11 Mar 2011 14:02:08 +0000
+ -- Enrico Zini <enrico@debian.org>  Thu, 02 Jun 2011 22:59:31 +0200
 
 apt-xapian-index (0.42) unstable; urgency=low
 
