@@ -41,7 +41,7 @@ class Sizes:
         else:
             file = "(stdin)"
             ts = 0
-        res["sources"] = [dict(path=file, desc="APT index")],
+        res["sources"] = [dict(path=file, desc="APT index")]
         res["timestamp"] = ts
         return res
 

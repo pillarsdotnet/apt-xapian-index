@@ -1,3 +1,9 @@
+apt-xapian-index (0.44) unstable; urgency=low
+
+  * Applied trailing comma patch by Cédric Boutillier. Closes: #630774
+
+ -- Enrico Zini <enrico@debian.org>  Tue, 21 Jun 2011 18:59:21 +0200
+
 apt-xapian-index (0.43) unstable; urgency=low
 
   * Implemented axi-cache info. Closes: #602600
