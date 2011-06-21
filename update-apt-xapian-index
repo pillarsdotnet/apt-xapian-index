@@ -31,7 +31,7 @@ from optparse import OptionParser
 import sys
 import warnings
 
-VERSION="0.43"
+VERSION="0.44"
 
 class Parser(OptionParser):
     def __init__(self, *args, **kwargs):
