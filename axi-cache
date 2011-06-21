@@ -256,12 +256,31 @@ if not helponly:
                 self.enquire.set_sort_by_value(values[sort], reverse)
 
         def get_matches(self, first=None, count=20):
+            """
+            Return a Xapian mset with the next page of results.
+            """
             if first is None:
                 first = int(self.get_cache_last("skip", 0))
             self.set_cache_last("lastfirst", first)
             self.set_cache_last("skip", first + count)
             matches = self.enquire.get_mset(first, count)
             return matches
+
+        def get_all_matches(self, first=None):
+            """
+            Generate Xapian matches for all query matches
+            """
+            if first is None:
+                first = int(self.get_cache_last("skip", 0))
+            self.unset_cache_last("lastfirst")
+            self.unset_cache_last("skip")
+            while True:
+                matches = self.enquire.get_mset(first, 100)
+                count = matches.size()
+                if count == 0: break
+                for m in matches:
+                    yield m
+                first += 100
 
         def get_spelling_correction(self):
             return self.qp.get_corrected_query_string()
@@ -350,11 +369,15 @@ class Cmdline(object):
         self.parser.add_option("--tags", action="store_true", help="show matching tags, rather than packages")
         self.parser.add_option("--tabcomplete", action="store", metavar="TYPE", help="suggest words for tab completion of the current command line (type is 'plain' or 'partial')")
         self.parser.add_option("--last", action="store_true", help="use 'show --last' to limit tab completion to only the packages from the last search results")
+        self.parser.add_option("--all", action="store_true", help="disable pagination and always show all results. Note that search results are normally sorted by relevance, so you may find meaningless results at the end of the output")
 
         (opts, args) = self.parser.parse_args()
 
         self.opts = opts
         self.args = args
+
+        if opts.tags and opts.all:
+            self.parser.error("--tags conflicts with --all")
 
     def tabcomplete_query_args(self):
         if self.opts.tabcomplete == "partial" and self.args:
@@ -512,7 +535,10 @@ class Cmdline(object):
             self.db.set_sort(None)
         self.db.build_query()
 
-        self.print_matches(self.db.get_matches())
+        if self.opts.all:
+            self.print_all_matches(self.db.get_all_matches())
+        else:
+            self.print_matches(self.db.get_matches())
 
         if not self.opts.tabcomplete:
             self.db.save()
@@ -768,17 +794,7 @@ class Cmdline(object):
                 print "Results %i-%i:" % (first + 1, first + count)
             elif first != 0:
                 print "No more results to show"
-            aptcache = apt.Cache(progress=AptSilentProgress())
-            for m in matches:
-                name = m.document.get_data()
-                try:
-                    pkg = aptcache[name]
-                except KeyError:
-                    pkg = None
-                if pkg is not None and pkg.candidate:
-                    print "%i%% %s - %s" % (m.percent, name, pkg.candidate.summary)
-                else:
-                    print "%i%% %s - (unknown by apt)" % (m.percent, name)
+            self.print_all_matches((m for m in matches))
             if first == 0:
                 sc = self.db.get_spelling_correction()
                 if sc:
@@ -791,6 +807,23 @@ class Cmdline(object):
                 print "`%s more' will give more results" % self.name
             if first > 0:
                 print "`%s again' will restart the search" % self.name
+
+    def print_all_matches(self, matches_iter):
+        """
+        Given an iterator of Xapian matches, print them all out nicely
+        formatted
+        """
+        aptcache = apt.Cache(progress=AptSilentProgress())
+        for m in matches_iter:
+            name = m.document.get_data()
+            try:
+                pkg = aptcache[name]
+            except KeyError:
+                pkg = None
+            if pkg is not None and pkg.candidate:
+                print "%i%% %s - %s" % (m.percent, name, pkg.candidate.summary)
+            else:
+                print "%i%% %s - (unknown by apt)" % (m.percent, name)
 
     def perform(self):
         self.cmd = "help" if not self.args else self.args.pop(0)
