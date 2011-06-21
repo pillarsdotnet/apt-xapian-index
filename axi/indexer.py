@@ -213,33 +213,33 @@ class ClientProgress:
             try:
                 args = pickle.loads(msg)
             except EOFError:
-                progress.error("The other update has stopped")
+                self.progress.error("The other update has stopped")
                 return
             action = args[0]
             args = args[1:]
             if action == "begin":
-                progress.begin(*args)
+                self.progress.begin(*args)
                 hasBegun = True
             elif action == "progress":
                 if not hasBegun:
-                    progress.begin(args[0])
+                    self.progress.begin(args[0])
                     hasBegun = True
-                progress.progress(*args[1:])
+                self.progress.progress(*args[1:])
             elif action == "end":
                 if not hasBegun:
-                    progress.begin(args[0])
+                    self.progress.begin(args[0])
                     hasBegun = True
-                progress.end(*args[1:])
+                self.progress.end(*args[1:])
             elif action == "verbose":
-                progress.verbose(*args)
+                self.progress.verbose(*args)
             elif action == "notice":
-                progress.notice(*args)
+                self.progress.notice(*args)
             elif action == "error":
-                progress.error(*args)
+                self.progress.error(*args)
             elif action == "alldone":
                 break
             else:
-                progress.error("unknown action '%s' from other update-apt-xapian-index.  Arguments: '%s'" % (action, ", ".join(map(repr, args))))
+                self.progress.error("unknown action '%s' from other update-apt-xapian-index.  Arguments: '%s'" % (action, ", ".join(map(repr, args))))
 
 
 class ServerSenderProgress:
@@ -356,6 +356,8 @@ class Indexer(object):
         self.apt_cache = None
         # Loaded plugins
         self.plugins = None
+        # OS file handle for the lock file
+        self.lockfd = None
 
         # Ensure the database and cache directories exist
         self.ensure_dir_exists(axi.XAPIANDBPATH)
@@ -425,10 +427,9 @@ class Indexer(object):
           False if another indexer is running
         """
         # Lock the session so that we prevent concurrent updates
-        lockfd = os.open(axi.XAPIANDBLOCK, os.O_RDWR | os.O_CREAT)
-        lockpyfd = os.fdopen(lockfd)
+        self.lockfd = os.open(axi.XAPIANDBLOCK, os.O_RDWR | os.O_CREAT)
         try:
-            fcntl.lockf(lockpyfd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.lockf(self.lockfd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             # Wrap the current progress with the server sender
             self.progress = ServerProgress(self.progress)
             return True

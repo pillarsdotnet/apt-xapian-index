@@ -14,8 +14,9 @@ apt-xapian-index (0.44) unstable; urgency=low
   * Applied patch by Michael Vogt to fix fix type of "start-time" for
     policykit. Closes: #605591
   * Implemented axi-cache search --all. Closes: #610051
+  * Fixed server locking and slave progress reporting. Closes: #611366
 
- -- Enrico Zini <enrico@debian.org>  Tue, 21 Jun 2011 19:54:43 +0200
+ -- Enrico Zini <enrico@debian.org>  Wed, 22 Jun 2011 00:50:25 +0200
 
 apt-xapian-index (0.43) unstable; urgency=low
 
