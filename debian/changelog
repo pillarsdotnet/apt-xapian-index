@@ -11,8 +11,10 @@ apt-xapian-index (0.44) unstable; urgency=low
   * Applied slightly tweaked postinst patch by Michael Vogt, to index with
     ionice in postinst and to force a full reindex after some significant
     version upgrade. Closes: #603824
+  * Applied patch by Michael Vogt to fix fix type of "start-time" for
+    policykit. Closes: #605591
 
- -- Enrico Zini <enrico@debian.org>  Tue, 21 Jun 2011 19:30:31 +0200
+ -- Enrico Zini <enrico@debian.org>  Tue, 21 Jun 2011 19:35:31 +0200
 
 apt-xapian-index (0.43) unstable; urgency=low
 
