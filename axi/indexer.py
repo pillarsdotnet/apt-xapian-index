@@ -444,7 +444,7 @@ class Indexer(object):
 
         Return when the other indexer has finished.
         """
-        progress.notice("Another update is already running: showing its progress.")
+        self.progress.notice("Another update is already running: showing its progress.")
         childProgress = ClientProgress(self.progress)
         childProgress.loop()
 
