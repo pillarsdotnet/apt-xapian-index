@@ -1,7 +1,8 @@
 #!/bin/sh
 
 CMD=/usr/sbin/update-apt-xapian-index
-# ionice should not be called in an virtual environment
+
+# ionice should not be called in a virtual environment
 # (similar to man-db cronjobs)
 egrep -q '(envID|VxID):.*[1-9]' /proc/self/status || IONICE=/usr/bin/ionice
 
