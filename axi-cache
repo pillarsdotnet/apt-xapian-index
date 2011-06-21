@@ -764,7 +764,10 @@ class Cmdline(object):
             first = matches.get_firstitem()
             count = matches.size()
             print "%i results found." % est
-            print "Results %i-%i:" % (first + 1, first + count)
+            if count != 0:
+                print "Results %i-%i:" % (first + 1, first + count)
+            elif first != 0:
+                print "No more results to show"
             aptcache = apt.Cache(progress=AptSilentProgress())
             for m in matches:
                 name = m.document.get_data()
