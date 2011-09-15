@@ -71,7 +71,7 @@ if not helponly:
     def readVocabulary():
         try:
             fin = open(DEBTAGS_VOCABULARY)
-        except IOError, e:
+        except Exception, e:
             # Only show this when being verbose
             print >>sys.stderr, "Cannot read %s: %s. Please install `debtags' t" % (DEBTAGS_VOCABULARY, str(e))
             return None, None
@@ -139,7 +139,7 @@ if not helponly:
             if os.path.exists(CACHEFILE):
                 try:
                     self.cache.read(CACHEFILE)
-                except IOError, e:
+                except Exception, e:
                     print >>sys.stderr, e
                     print >>sys.stderr, "ignoring %s which seems to be corrupted" % CACHEFILE
 
