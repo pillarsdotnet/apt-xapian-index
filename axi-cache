@@ -71,9 +71,9 @@ if not helponly:
     def readVocabulary():
         try:
             fin = open(DEBTAGS_VOCABULARY)
-        except Error, e:
+        except IOError, e:
             # Only show this when being verbose
-            #print >>sys.stderr, "Cannot read %s: %s. Please install `debtags' t" % (DEBTAGS_VOCABULARY, str(e))
+            print >>sys.stderr, "Cannot read %s: %s. Please install `debtags' t" % (DEBTAGS_VOCABULARY, str(e))
             return None, None
         facets = dict()
         tags = dict()
@@ -139,7 +139,7 @@ if not helponly:
             if os.path.exists(CACHEFILE):
                 try:
                     self.cache.read(CACHEFILE)
-                except Error, e:
+                except IOError, e:
                     print >>sys.stderr, e
                     print >>sys.stderr, "ignoring %s which seems to be corrupted" % CACHEFILE
 
