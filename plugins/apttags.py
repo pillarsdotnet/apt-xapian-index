@@ -10,7 +10,11 @@ import re, os, os.path
 
 DEBTAGSDB = "/var/lib/debtags/package-tags"
 
-class AptTags:
+class AptTags(object):
+    def __init__(self):
+        self.re_expand = re.compile(r"\b([^{]+)\{([^}]+)\}")
+        self.re_split = re.compile(r"\s*,\s*")
+
     def info(self):
         """
         Return general information about the plugin.
@@ -30,8 +34,6 @@ class AptTags:
         long initialisation can just be skipped.
         """
         if not HAS_APT: return dict(timestamp = 0)
-        self.re_expand = re.compile(r"\b([^{]+)\{([^}]+)\}")
-        self.re_split = re.compile(r"\s*,\s*")
         if not hasattr(apt_pkg, "config"):
             return dict(timestamp = 0)
         file = apt_pkg.config.find_file("Dir::Cache::pkgcache")
