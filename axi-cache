@@ -31,7 +31,7 @@ import sys
 import os, os.path
 import axi
 
-VERSION="0.44"
+VERSION="0.45"
 
 # Setup configuration
 DEBTAGS_VOCABULARY = "/var/lib/debtags/vocabulary"
