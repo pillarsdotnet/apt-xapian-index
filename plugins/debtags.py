@@ -6,7 +6,7 @@ try:
 except ImportError:
     from debian_bundle import debtags
 
-DEBTAGSDB = "/var/lib/debtags/package-tags"
+DEBTAGSDB = os.environ.get("AXI_DEBTAGS_DB", "/var/lib/debtags/package-tags")
 
 class Debtags:
     def info(self):

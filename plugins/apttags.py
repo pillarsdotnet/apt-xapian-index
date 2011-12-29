@@ -8,7 +8,7 @@ except ImportError:
     HAS_APT=False
 import re, os, os.path
 
-DEBTAGSDB = "/var/lib/debtags/package-tags"
+DEBTAGSDB = os.environ.get("AXI_DEBTAGS_DB", "/var/lib/debtags/package-tags")
 
 class AptTags(object):
     def __init__(self):
