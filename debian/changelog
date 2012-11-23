@@ -1,3 +1,9 @@
+apt-xapian-index (0.46) UNRELEASED; urgency=low
+
+  * Fixed schrödinbug in app-install-data locale language parsing
+
+ -- Enrico Zini <enrico@debian.org>  Fri, 23 Nov 2012 21:46:48 +0100
+
 apt-xapian-index (0.45) unstable; urgency=low
 
   * Gracefully deal with plugins failing in their info() function.

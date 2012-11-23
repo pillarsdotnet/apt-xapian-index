@@ -19,7 +19,7 @@ class Indexer:
             lang = "en"
         self.lang = lang
         self.xlang = lang.split("_")[0]
-        self.xdglangs = Locale.expand_languages(lang)
+        self.xdglangs = Locale.expand_languages([lang])
         self.indexer = xapian.TermGenerator()
         # Get a stemmer for this language, if available
         try:
