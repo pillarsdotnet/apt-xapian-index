@@ -1,5 +1,6 @@
 try:
     from xdg.DesktopEntry import DesktopEntry
+    from xdg.Exceptions import ParsingError
     from xdg import Locale
     HAS_XDG=True
 except ImportError, e:
@@ -139,7 +140,12 @@ class AppInstall(object):
         progress.begin("Reading .desktop files from %s" % APPINSTALLDIR)
         for f in os.listdir(APPINSTALLDIR):
             if f[0] == '.' or not f.endswith(".desktop"): continue
-            entry = DesktopEntry(os.path.join(APPINSTALLDIR, f))
+            try:
+                entry = DesktopEntry(os.path.join(APPINSTALLDIR, f))
+            except (ValueError, ParsingError):
+                # Invalid .desktop files can cause a ValueError. From PyXDG 0.25,
+                # that case will be turned into a ParsingError.
+                continue
             pkg = entry.get("X-AppInstall-Package")
             self.entries.setdefault(pkg, []).append((f, entry))
         progress.end()
