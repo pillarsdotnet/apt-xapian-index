@@ -11,7 +11,6 @@ have axi-cache &&
 _axi_cache() {
     local cur prev cmd
     COMPREPLY=()
-    COMP_WORDBREAKS=${COMP_WORDBREAKS//:}
 
     type _get_comp_words_by_ref &>/dev/null && {
         _get_comp_words_by_ref -n: cur prev

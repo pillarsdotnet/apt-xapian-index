@@ -2,6 +2,8 @@ apt-xapian-index (0.46) UNRELEASED; urgency=low
 
   * Fixed schrödinbug in app-install-data locale language parsing
   * Handle pyxdg ParsingErrors. Thanks Thomas Kluyver for the patch
+  * Don't touch COMP_WORDBREAKS in bash completion, thanks Jonathan Nieder for
+    the patch. Closes: #711876.
 
  -- Enrico Zini <enrico@debian.org>  Fri, 23 Nov 2012 21:46:48 +0100
 
