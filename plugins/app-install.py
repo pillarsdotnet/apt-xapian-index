@@ -73,7 +73,7 @@ class AppInstall(object):
         Return general information about the plugin.
 
         The information returned is a dict with various keywords:
-         
+
          timestamp (required)
            the last modified timestamp of this data source.  This will be used
            to see if we need to update the database or not.  A timestamp of 0
@@ -142,7 +142,7 @@ class AppInstall(object):
             if f[0] == '.' or not f.endswith(".desktop"): continue
             try:
                 entry = DesktopEntry(os.path.join(APPINSTALLDIR, f))
-            except (ValueError, ParsingError):
+            except (ValueError, ParsingError, UnicodeDecodeError):
                 # Invalid .desktop files can cause a ValueError. From PyXDG 0.25,
                 # that case will be turned into a ParsingError.
                 continue

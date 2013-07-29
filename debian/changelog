@@ -6,6 +6,8 @@ apt-xapian-index (0.46) UNRELEASED; urgency=low
     the patch. Closes: #711876.
   * Fixed errors in package description, thanks Chad Dunlap for the patch.
     Closes: #684787.
+  * Also trap UnicodeDecodeError among pyxdg's possible exceptions.
+    Closes: #695073.
 
  -- Enrico Zini <enrico@debian.org>  Fri, 23 Nov 2012 21:46:48 +0100
 
