@@ -1,4 +1,10 @@
-apt-xapian-index (0.46) UNRELEASED; urgency=low
+apt-xapian-index (0.47) UNRELEASED; urgency=low
+
+  * s/UNRELEASED/unstable/ in 0.46 changelog. Closes: #719940
+
+ -- Enrico Zini <enrico@debian.org>  Sat, 17 Aug 2013 10:52:52 +0200
+
+apt-xapian-index (0.46) unstable; urgency=low
 
   * Fixed schrödinbug in app-install-data locale language parsing
   * Handle pyxdg ParsingErrors. Thanks Thomas Kluyver for the patch. Closes: #714594
