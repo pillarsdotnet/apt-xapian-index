@@ -68,7 +68,9 @@ def readValueDB(pathname=XAPIANDBVALUES, quiet=False):
 
             values[name] = number
             descs[name] = desc
-    except (OSError, IOError), e:
+        if not values:
+            raise BrokenIndexError
+    except (OSError, IOError, BrokenIndexError), e:
         # If we can't read the database, fallback to defaults
         if not quiet:
             print >>sys.stderr, "%s: %s. Falling back on a default value database" % (pathname, e)
@@ -76,3 +78,6 @@ def readValueDB(pathname=XAPIANDBVALUES, quiet=False):
         descs = DEFAULT_VALUE_DESCS
     return values, descs
 
+
+class BrokenIndexError(Exception):
+    pass

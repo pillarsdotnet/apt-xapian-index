@@ -1,6 +1,10 @@
 apt-xapian-index (0.47) UNRELEASED; urgency=low
 
+  [ Enrico Zini ]
   * s/UNRELEASED/unstable/ in 0.46 changelog. Closes: #719940
+
+  [ Elena Grandi ]
+  * Use defaults when values file is broken. Closes: #736500
 
  -- Enrico Zini <enrico@debian.org>  Sat, 17 Aug 2013 10:52:52 +0200
 
