@@ -123,7 +123,11 @@ if not helponly:
 
         def __init__(self):
             # Access the Xapian index
-            self.db = xapian.Database(axi.XAPIANINDEX)
+            try:
+                self.db = xapian.Database(axi.XAPIANINDEX)
+            except xapian.DatabaseOpeningError:
+                print >>sys.stderr, "Index not available: please run update-apt-xapian-index" 
+                sys.exit(2)
 
             self.stem = xapian.Stem("english")
 
