@@ -24,11 +24,6 @@ override_dh_auto_install:
 	install -o root -g root -m 755 -d $(PFX)/usr/share/apt-xapian-index/plugins
 	install -o root -g root -m 644 aliases/* $(PFX)/usr/share/apt-xapian-index/aliases/
 	install -o root -g root -m 644 plugins/*.py $(PFX)/usr/share/apt-xapian-index/plugins/
-	# Install the dbus stuff
-	install -o root -g root -m 755 update-apt-xapian-index-dbus $(PFX)/usr/share/apt-xapian-index
-	install -o root -g root -m 644 data/org.debian.AptXapianIndex.conf $(PFX)/etc/dbus-1/system.d
-	install -o root -g root -m 644 data/org.debian.AptXapianIndex.service $(PFX)/usr/share/dbus-1/system-services/org.debian.AptXapianIndex.service
-	install -o root -g root -m 644 data/org.debian.aptxapianindex.policy $(PFX)/usr/share/polkit-1/actions
 	# Install bash completion
 	dh_bash-completion
 

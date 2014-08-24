@@ -11,6 +11,8 @@ else
 	IONICE=""
 fi
 
+dpkg-maintscript-helper rm_conffile /etc/dbus-1/system.d/org.debian.AptXapianIndex.conf 0.46 apt-xapian-index -- "$@"
+
 case "$1" in
     configure)
         # Just checking the main directory with -d should prevent the indexing
