@@ -4,6 +4,7 @@ apt-xapian-index (0.47) unstable; urgency=low
   * s/UNRELEASED/unstable/ in 0.46 changelog. Closes: #719940
   * Removed dbus support files, not needed anymore since software-center has
     been removed from sid and testing. Closes: #724837
+  * Ported to dh-python2
 
   [ Elena Grandi ]
   * Use defaults when values file is broken. Closes: #736500
