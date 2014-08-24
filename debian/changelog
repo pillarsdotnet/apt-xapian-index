@@ -3,7 +3,7 @@ apt-xapian-index (0.47) UNRELEASED; urgency=low
   [ Enrico Zini ]
   * s/UNRELEASED/unstable/ in 0.46 changelog. Closes: #719940
   * Removed dbus support files, not needed anymore since software-center has
-    been removed from sid and testing
+    been removed from sid and testing. Closes: #724837
 
   [ Elena Grandi ]
   * Use defaults when values file is broken. Closes: #736500
