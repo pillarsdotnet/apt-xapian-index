@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/python3
 
 # axi-query-similar - Show packages similar to a given one
 #

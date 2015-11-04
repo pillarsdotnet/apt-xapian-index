@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/python3
 
 # axi-query-pkgtype - Like axi-query-simple.py, but with a simple
 #                     result filter

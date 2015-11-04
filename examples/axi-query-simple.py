@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/python3
 
 # axi-query-simple - apt-cache search replacement using apt-xapian-index
 #

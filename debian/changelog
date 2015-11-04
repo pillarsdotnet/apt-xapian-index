@@ -1,9 +1,15 @@
 apt-xapian-index (0.48~test0) UNRELEASED; urgency=medium
 
-  * Keeping Python 2 as the default, port to bilingual support for Python 3.
+  * Switch to Python 3 as the default.
   * d/compat: Bump to version 9.
-  * d/control: Bump debhelper version to >= 9.
-  * d/rules: Fix the dh argument order.
+  * d/control:
+    - Bump debhelper version to >= 9.
+    - Switch dependencies to their Python 3 version.
+    - Use X-Python3-Version instead.
+  * d/rules:
+    - Fix the dh argument order.
+    - Use --with=python3 and --build-system=pybuild
+    - Run the tests in an override_dh_auto_test target.
 
  -- Barry Warsaw <barry@debian.org>  Tue, 03 Nov 2015 14:29:25 -0600
 
