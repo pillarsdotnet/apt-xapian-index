@@ -4,6 +4,8 @@
 # To Public License, Version 2, as published by Sam Hocevar. See
 # http://sam.zoy.org/wtfpl/COPYING for more details.
 
+from __future__ import print_function
+
 import os, re
 import xapian
 
@@ -75,7 +77,7 @@ def addSimpleFilterToQuery(query, filtername):
             # If a filter was requested, AND it with the query
             return xapian.Query(xapian.Query.OP_AND, filterdb[filtername], query)
         else:
-            raise RuntimeError("Invalid filter type.  Try one of " + ", ".join(sorted(filterdb.keys())))
+            raise RuntimeError("Invalid filter type.  Try one of " + ", ".join(sorted(filterdb)))
     else:
         return query
 
@@ -85,8 +87,8 @@ def show_mset(mset):
     """
     # Display the top 20 results, sorted by how well they match
     cache = apt.Cache()
-    print "%i results found." % mset.get_matches_estimated()
-    print "Results 1-%i:" % mset.size()
+    print("%i results found." % mset.get_matches_estimated())
+    print("Results 1-%i:" % mset.size())
     for m in mset:
         # /var/lib/apt-xapian-index/README tells us that the Xapian document data
         # is the package name.
@@ -98,7 +100,7 @@ def show_mset(mset):
 
         # Print the match, together with the short description
         if pkg.candidate:
-            print "%i%% %s - %s" % (m.percent, name, pkg.candidate.summary)
+            print("%i%% %s - %s" % (m.percent, name, pkg.candidate.summary))
 
 def readValueDB(pathname):
     """
@@ -116,23 +118,22 @@ def readValueDB(pathname):
             # Split the line
             fields = splitter.split(line)
             if len(fields) < 2:
-                print >>sys.stderr, "Ignoring line %s:%d: only 1 value found when I need at least the value name and number" % (pathname, idx+1)
+                print("Ignoring line %s:%d: only 1 value found when I need at least the value name and number" % (pathname, idx+1), file=sys.stderr)
                 continue
             # Parse the number
             try:
                 number = int(fields[1])
             except ValueError:
-                print >>sys.stderr, "Ignoring line %s:%d: the second column (\"%s\") must be a number" % (pathname, idx+1, fields[1])
+                print("Ignoring line %s:%d: the second column (\"%s\") must be a number" % (pathname, idx+1, fields[1]), file=sys.stderr)
                 continue
             values[fields[0]] = number
             for alias in fields[2:]:
                 values[alias] = number
-    except OSError, e:
+    except OSError as e:
         # If we can't read the database, fallback to defaults
-        print >>sys.stderr, "Cannot read %s: %s.  Using a minimal default configuration" % (pathname, e)
+        print("Cannot read %s: %s.  Using a minimal default configuration" % (pathname, e), file=sys.stderr)
         values = dict(
             installedsize = 1,
             packagesize = 2
         )
     return values
-

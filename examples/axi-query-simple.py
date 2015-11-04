@@ -18,6 +18,8 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
+from __future__ import print_function
+
 from optparse import OptionParser
 import sys
 
@@ -106,8 +108,8 @@ enquire.set_query(query)
 # Display the top 20 results, sorted by how well they match
 cache = apt.Cache()
 matches = enquire.get_mset(0, 20)
-print "%i results found." % matches.get_matches_estimated()
-print "Results 1-%i:" % matches.size()
+print("%i results found." % matches.get_matches_estimated())
+print("Results 1-%i:" % matches.size())
 for m in matches:
     # /var/lib/apt-xapian-index/README tells us that the Xapian document data
     # is the package name.
@@ -119,6 +121,6 @@ for m in matches:
 
     if pkg.candidate:
         # Print the match, together with the short description
-        print "%i%% %s - %s" % (m.percent, name, pkg.candidate.summary)
+        print("%i%% %s - %s" % (m.percent, name, pkg.candidate.summary))
 
 sys.exit(0)

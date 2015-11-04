@@ -1,5 +1,7 @@
 #!/usr/bin/python
 
+from __future__ import print_function
+
 import dbus
 import os
 import glib
@@ -7,10 +9,10 @@ import dbus.mainloop.glib
 dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
 
 def finished(res):
-	print "finished: ", res
+    print("finished: ", res)
 
 def progress(percent):
-	print "progress: ", percent
+    print("progress: ", percent)
 
 system_bus = dbus.SystemBus()
 

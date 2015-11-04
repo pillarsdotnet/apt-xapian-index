@@ -18,6 +18,8 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
+from __future__ import print_function
+
 from optparse import OptionParser
 import sys
 
@@ -83,9 +85,9 @@ eset = enquire.get_eset(10, rset)
 # Print it out.  Note that some terms have a prefix from the database: can we
 # filter them out?  Indeed: Xapian allow to give a filter to get_eset.
 # Read on...
-print
-print "Terms that could improve the search:",
-print ", ".join(["%s (%.2f%%)" % (res.term, res.weight) for res in eset])
+print()
+print("Terms that could improve the search:", end='')
+print(", ".join(["%s (%.2f%%)" % (res.term, res.weight) for res in eset]))
 
 
 # You can also abuse this feature to show what are the tags that are most
@@ -108,8 +110,8 @@ class Filter(xapian.ExpandDecider):
 eset = enquire.get_eset(10, rset, Filter())
 
 # Print out the resulting tags
-print
-print "Tags that could improve the search:",
-print ", ".join(["%s (%.2f%%)" % (res.term[2:], res.weight) for res in eset])
+print()
+print("Tags that could improve the search:", end='')
+print(", ".join(["%s (%.2f%%)" % (res.term[2:], res.weight) for res in eset]))
 
 sys.exit(0)
