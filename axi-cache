@@ -25,8 +25,11 @@
 #  - save NAME  save the query to be recalled later with @NAME (or if notmuch
 #    has a syntax for saved queries, recycle it)
 
+from __future__ import print_function
+
+from operator import itemgetter
 from optparse import OptionParser
-from cStringIO import StringIO
+from six import StringIO
 import sys
 import os, os.path
 import axi
@@ -51,8 +54,8 @@ try:
     except ImportError:
         from debian_bundle import deb822
     helponly = False
-except ImportError, e:
-    print >>sys.stderr, "%s: only help functions are implemented, for the sake of help2man" % str(e)
+except ImportError as e:
+    print("%s: only help functions are implemented, for the sake of help2man" % str(e), file=sys.stderr)
     helponly = True
 
 if not helponly:
@@ -71,9 +74,9 @@ if not helponly:
     def readVocabulary():
         try:
             fin = open(DEBTAGS_VOCABULARY)
-        except Exception, e:
+        except Exception as e:
             # Only show this when being verbose
-            print >>sys.stderr, "Cannot read %s: %s. Please install `debtags' t" % (DEBTAGS_VOCABULARY, str(e))
+            print("Cannot read %s: %s. Please install `debtags' t" % (DEBTAGS_VOCABULARY, str(e)), file=sys.stderr)
             return None, None
         facets = dict()
         tags = dict()
@@ -139,9 +142,9 @@ if not helponly:
             if os.path.exists(CACHEFILE):
                 try:
                     self.cache.read(CACHEFILE)
-                except Exception, e:
-                    print >>sys.stderr, e
-                    print >>sys.stderr, "ignoring %s which seems to be corrupted" % CACHEFILE
+                except Exception as e:
+                    print(e, file=sys.stderr)
+                    print("ignoring %s which seems to be corrupted" % CACHEFILE, file=sys.stderr)
 
             self.dirty = False
             self.facets = None
@@ -151,7 +154,7 @@ if not helponly:
             "Save the state so we find it next time"
             if self.dirty:
                 if not os.path.exists(XDG_CACHE_HOME):
-                    os.makedirs(XDG_CACHE_HOME, mode=0700)
+                    os.makedirs(XDG_CACHE_HOME, mode=0o700)
                 self.cache.write(open(CACHEFILE, "w"))
                 self.dirty = False
 
@@ -397,7 +400,7 @@ class Cmdline(object):
         import datetime
         import axi.indexer
         # General info
-        print "Main data directory:", axi.XAPIANDBPATH
+        print("Main data directory:", axi.XAPIANDBPATH)
         try:
             cur_timestamp = os.path.getmtime(axi.XAPIANDBSTAMP)
             cur_time = time.strftime("%c", time.localtime(cur_timestamp))
@@ -405,22 +408,22 @@ class Cmdline(object):
         except e:
             cur_timestamp = 0
             cur_time = "not available: " + str(e)
-        print "Update timestamp: %s (%s)" % (axi.XAPIANDBSTAMP, cur_time)
+        print("Update timestamp: %s (%s)" % (axi.XAPIANDBSTAMP, cur_time))
         try:
             index_loc = open(axi.XAPIANINDEX).read().split(" ", 1)[1].strip()
             index_loc = "pointing to " + index_loc
         except e:
             index_loc = "not available: " + str(e)
-        print "Index location: %s (%s)" % (axi.XAPIANINDEX, index_loc)
+        print("Index location: %s (%s)" % (axi.XAPIANINDEX, index_loc))
         def fileinfo(fname):
             if os.path.exists(fname):
                 return fname
             else:
                 return fname + " (available from next reindex)"
-        print "Documentation of index contents:", fileinfo(axi.XAPIANDBDOC)
-        print "Documentation of available prefixes:", fileinfo(axi.XAPIANDBPREFIXES)
-        print "Documentation of available values:", fileinfo(axi.XAPIANDBVALUES)
-        print "Plugin directory:", axi.PLUGINDIR
+        print("Documentation of index contents:", fileinfo(axi.XAPIANDBDOC))
+        print("Documentation of available prefixes:", fileinfo(axi.XAPIANDBPREFIXES))
+        print("Documentation of available values:", fileinfo(axi.XAPIANDBVALUES))
+        print("Plugin directory:", axi.PLUGINDIR)
 
         # Aggregated plugin information
         # { name: { path=path, desc=desc, status=status } }
@@ -429,7 +432,7 @@ class Cmdline(object):
         # Aggregated value information
         # { valuename: { val=num, desc=shortdesc, plugins=[plugin names] } }
         values, descs = axi.readValueDB()
-        values = dict(((a, dict(val=b, desc=descs[a], plugins=[])) for a, b in values.iteritems()))
+        values = dict(((a, dict(val=b, desc=descs[a], plugins=[])) for a, b in values.items()))
 
         # Aggregated data source information
         # { pathname: { desc=shortdesc, plugins=[plugin names] } }
@@ -494,34 +497,34 @@ class Cmdline(object):
         #for name, info in sorted(plugins.iteritems(), key=lambda x:x[0]):
         #    print "  %s:" % info["path"]
         #    print "    ", info["desc"]
-        print "Plugin status:"
-        maxname = max((len(x) for x in plugins.iterkeys()))
-        for name, info in sorted(plugins.iteritems(), key=lambda x:x[0]):
-            print " ", name.ljust(maxname), info["status"]
+        print("Plugin status:")
+        maxname = max((len(x) for x in plugins))
+        for name, info in sorted(plugins.items(), key=itemgetter(0)):
+            print(" ", name.ljust(maxname), info["status"])
 
         # Value information
-        print "Values:"
-        maxname = max((len(x) for x in values.iterkeys()))
-        print " ", "Value".ljust(maxname), "Code", "Provided by"
-        for name, val in sorted(values.iteritems(), key=lambda x:x[0]):
+        print("Values:")
+        maxname = max((len(x) for x in values))
+        print(" ", "Value".ljust(maxname), "Code", "Provided by")
+        for name, val in sorted(values.items(), key=itemgetter(0)):
             plugins = val.get("plugins", [])
             if plugins:
                 provider = ", ".join(plugins)
             else:
                 provider = "update-apt-xapian-index"
-            print " ", name.ljust(maxname), "%4d" % int(val["val"]), provider
+            print(" ", name.ljust(maxname), "%4d" % int(val["val"]), provider)
 
         # Source files information
-        print "Data sources:"
+        print("Data sources:")
         maxpath = 0
         maxdesc = 0
-        for k, v in sources.iteritems():
+        for k, v in sources.items():
             if len(k) > maxpath: maxpath = len(k)
             if len(v["desc"]) > maxdesc: maxdesc = len(v["desc"])
-        print " ", "Source".ljust(maxpath), "Description".ljust(maxdesc), "Used by"
-        for path, info in sources.iteritems():
+        print(" ", "Source".ljust(maxpath), "Description".ljust(maxdesc), "Used by")
+        for path, info in sources.items():
             provider = ", ".join(info.get("plugins", []))
-            print " ", path.ljust(maxpath), info["desc"].ljust(maxdesc), provider
+            print(" ", path.ljust(maxpath), info["desc"].ljust(maxdesc), provider)
 
         return 0
 
@@ -552,15 +555,15 @@ class Cmdline(object):
             terms.update((str(term) for term in self.db.db.synonym_keys(self.args[0])))
             terms.update((term.term for term in self.db.db.allterms(self.args[0])))
             for term in sorted(terms):
-                print term
+                print(term)
             for term in self.db.db.allterms("XT" + self.args[0]):
-                print term.term[2:]
+                print(term.term[2:])
             return 0
         elif self.opts.tabcomplete == "plain" and not self.args:
             # Show a preset list of tags
             for facet in ["interface", "role", "use", "works-with"]:
                 for term in self.db.db.allterms("XT" + facet + "::"):
-                    print term.term[2:]
+                    print(term.term[2:])
             return 0
         else:
             # Context-sensitive hints
@@ -581,8 +584,8 @@ class Cmdline(object):
 
         try:
             self.db.build_query()
-        except SavedStateError, e:
-            print >>sys.stderr, "%s: maybe you need to run '%s search' first?" % (self.name, str(e))
+        except SavedStateError as e:
+            print("%s: maybe you need to run '%s search' first?" % (self.name, str(e)), file=sys.stderr)
             return 1
 
         self.print_matches(self.db.get_matches(first = 0))
@@ -597,7 +600,7 @@ class Cmdline(object):
         self.db.set_query_args(qargs, secondary=True)
         try:
             self.db.build_query()
-        except SavedStateError, e:
+        except SavedStateError as e:
             return 0
         self.print_completions(self.db.get_matches(first = 0))
         return 0
@@ -607,8 +610,8 @@ class Cmdline(object):
         self.db = DB()
         try:
             self.db.build_query()
-        except SavedStateError, e:
-            print >>sys.stderr, "%s: maybe you need to run '%s search' first?" % (self.name, str(e))
+        except SavedStateError as e:
+            print("%s: maybe you need to run '%s search' first?" % (self.name, str(e)), file=sys.stderr)
             return 1
 
         count = int(args[0]) if args else 20
@@ -621,8 +624,8 @@ class Cmdline(object):
         self.db = DB()
         try:
             self.db.build_query()
-        except SavedStateError, e:
-            print >>sys.stderr, "%s: maybe you need to run '%s search' first?" % (self.name, str(e))
+        except SavedStateError as e:
+            print("%s: maybe you need to run '%s search' first?" % (self.name, str(e)), file=sys.stderr)
             return 1
 
         count = int(args[0]) if args else 20
@@ -654,15 +657,15 @@ class Cmdline(object):
                     pkg = m.document.get_data()
                     if partial is not None and not pkg.startswith(partial): continue
                     if pkg not in blacklist:
-                        print pkg
-            except SavedStateError, e:
+                        print(pkg)
+            except SavedStateError as e:
                 return 0
         else:
             # Prefix expand
             for term in self.db.db.allterms("XP" + (partial or "")):
                 pkg = term.term[2:]
                 if pkg not in blacklist:
-                    print pkg
+                    print(pkg)
         return 0
 
     def do_showpkg(self, args):
@@ -684,11 +687,11 @@ class Cmdline(object):
         "rdepends pkgname[s]: run apt-cache rdepends pkgname[s]"
         db = DB()
         for name in args:
-            print name
-            print "Reverse Depends:"
+            print(name)
+            print("Reverse Depends:")
             for pfx in ("XRD", "XRR", "XRS", "XRE", "XRP", "XRB", "XRC"):
                 for pkg in db.get_rdeps(name, pfx):
-                    print " ", pkg
+                    print(" ", pkg)
     complete_rdepends = complete_show
 
     def do_rdetails(self, args):
@@ -705,7 +708,7 @@ class Cmdline(object):
                     ("XRC", "con")):
                 deps = list(db.get_rdeps(name, pfx))
                 if not deps: continue
-                print name, tag, " ".join(deps)
+                print(name, tag, " ".join(deps))
     complete_rdetails = complete_show
 
     def do_policy(self, args):
@@ -719,22 +722,22 @@ class Cmdline(object):
     complete_madison = complete_show
 
     def format_help(self, out):
-        print >>out, "Commands:"
+        print("Commands:", file=out)
         itemlist = []
         maxusage = 0
-        for k, v in sorted(self.__class__.__dict__.iteritems()):
+        for k, v in sorted(self.__class__.__dict__.items()):
             if not k.startswith("do_"): continue
             line = self.name + " " + v.__doc__
             usage, desc = line.split(": ", 1)
             if len(usage) > maxusage:
                 maxusage = len(usage)
             itemlist.append([usage, desc])
-        print >>out, "  search commands:"
+        print("  search commands:", file=out)
         for usage, desc in [x for x in itemlist if "run apt-cache" not in x[1]]:
-            print >>out, "    %-*.*s  %s" % (maxusage, maxusage, usage, desc)
-        print >>out, "  apt-cache front-ends:"
+            print("    %-*.*s  %s" % (maxusage, maxusage, usage, desc), file=out)
+        print("  apt-cache front-ends:", file=out)
         for usage, desc in [x for x in itemlist if "run apt-cache" in x[1]]:
-            print >>out, "    %-*.*s  %s" % (maxusage, maxusage, usage, desc)
+            print("    %-*.*s  %s" % (maxusage, maxusage, usage, desc), file=out)
 
     def do_help(self, args):
         "help: show a summary of commands"
@@ -758,9 +761,9 @@ class Cmdline(object):
         exclude = [x for x in exclude if x.lower() not in self.BOOLWORDS]
         for s in self.clean_suggestions(self.db.get_suggestions(count=10, filter=DB.BasicFilter(stemmer=self.db.stem, exclude=exclude, prefix=prefix))):
             if s.startswith("tag:"):
-                print s[4:]
+                print(s[4:])
             else:
-                print s
+                print(s)
 
     def print_matches(self, matches):
         if self.opts.tags:
@@ -782,31 +785,31 @@ class Cmdline(object):
                 tag = self.db.unprefix(res.term)[4:]
                 desc = describe_tag(tag)
                 if desc is None:
-                    print "%i%% %s" % (int(score * 100), tag)
+                    print("%i%% %s" % (int(score * 100), tag))
                 else:
-                    print "%i%% %s -- %s" % (int(score * 100), tag, desc)
+                    print("%i%% %s -- %s" % (int(score * 100), tag, desc))
         else:
             est = matches.get_matches_estimated()
             first = matches.get_firstitem()
             count = matches.size()
-            print "%i results found." % est
+            print("%i results found." % est)
             if count != 0:
-                print "Results %i-%i:" % (first + 1, first + count)
+                print("Results %i-%i:" % (first + 1, first + count))
             elif first != 0:
-                print "No more results to show"
+                print("No more results to show")
             self.print_all_matches((m for m in matches))
             if first == 0:
                 sc = self.db.get_spelling_correction()
                 if sc:
-                    print "Did you mean:", sc, "?"
+                    print("Did you mean:", sc, "?")
                 sugg = self.clean_suggestions(self.db.get_suggestions(count=7, filter=DB.TermFilter(stemmer=self.db.stem, exclude=self.args)))
-                print "More terms:", " ".join(sugg)
+                print("More terms:", " ".join(sugg))
                 stags = self.clean_suggestions(self.db.get_suggestions(count=7, filter=DB.TagFilter()))
-                print "More tags:", " ".join([x[4:] for x in stags])
+                print("More tags:", " ".join([x[4:] for x in stags]))
             if first + count < est:
-                print "`%s more' will give more results" % self.name
+                print("`%s more' will give more results" % self.name)
             if first > 0:
-                print "`%s again' will restart the search" % self.name
+                print("`%s again' will restart the search" % self.name)
 
     def print_all_matches(self, matches_iter):
         """
@@ -821,9 +824,9 @@ class Cmdline(object):
             except KeyError:
                 pkg = None
             if pkg is not None and pkg.candidate:
-                print "%i%% %s - %s" % (m.percent, name, pkg.candidate.summary)
+                print("%i%% %s - %s" % (m.percent, name, pkg.candidate.summary))
             else:
-                print "%i%% %s - (unknown by apt)" % (m.percent, name)
+                print("%i%% %s - (unknown by apt)" % (m.percent, name))
 
     def perform(self):
         self.cmd = "help" if not self.args else self.args.pop(0)
@@ -835,7 +838,7 @@ class Cmdline(object):
         else:
             f = getattr(self, "do_" + self.cmd, None)
             if f is None:
-                print >>sys.stderr, "Invalid command: `%s'.\n" % self.cmd
+                print("Invalid command: `%s'.\n" % self.cmd, file=sys.stderr)
                 self.do_help(self.args)
                 return 1
             return f(self.args)

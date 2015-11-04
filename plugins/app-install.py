@@ -3,10 +3,9 @@ try:
     from xdg.Exceptions import ParsingError
     from xdg import Locale
     HAS_XDG=True
-except ImportError, e:
+except ImportError as e:
     HAS_XDG=False
 
-import axi.indexer
 import xapian
 import os, os.path
 
@@ -55,7 +54,7 @@ class Indexer:
         # Add an "app-popcon" value with popcon rank
         try:
             popcon = int(entry.get("X-AppInstall-Popcon"))
-        except ValueError, e:
+        except ValueError as e:
             if self.progress:
                 self.progress.verbose("%s: parsing X-AppInstall-Popcon: %s" % (fname, str(e)))
             popcon = -1

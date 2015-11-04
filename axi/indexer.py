@@ -19,6 +19,8 @@
 # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #
 
+from __future__ import print_function
+
 import axi
 import sys
 import os
@@ -31,8 +33,10 @@ import shutil
 import itertools
 import time
 import re
-import urllib
-import cPickle as pickle
+import pickle
+
+from operator import itemgetter
+from six.moves.urllib_parse import unquote
 
 APTLISTDIR="/var/lib/apt/lists"
 
@@ -59,7 +63,7 @@ class Addon:
                     self.info = self.obj.info(**kw)
                 except TypeError:
                     self.info = self.obj.info()
-            except Exception, e:
+            except Exception as e:
                 if progress:
                     progress.warning("Plugin %s initialisation failed: %s" % (fname, str(e)))
                 self.obj = None
@@ -105,7 +109,7 @@ class Plugins(list):
         for f in os.listdir(APTLISTDIR):
             mo = tfile.search(f)
             if not mo: continue
-            langs.add(urllib.unquote(mo.group(1)))
+            langs.add(unquote(mo.group(1)))
 
         return langs
 
@@ -120,36 +124,36 @@ class Progress:
         self.is_verbose = False
     def begin(self, task):
         self.task = task
-        print "%s..." % self.task,
+        print("%s..." % self.task, end='')
         sys.stdout.flush()
         self.halfway = True
     def progress(self, percent):
-        print "\r%s... %d%%" % (self.task, percent),
+        print("\r%s... %d%%" % (self.task, percent), end='')
         sys.stdout.flush()
         self.halfway = True
     def end(self):
-        print "\r%s: done.  " % self.task
+        print("\r%s: done.  " % self.task)
         self.halfway = False
     def verbose(self, *args):
         if not self.is_verbose: return
         if self.halfway:
-            print
-        print " ".join(args)
+            print()
+        print(" ".join(args))
         self.halfway = False
     def notice(self, *args):
         if self.halfway:
-            print
-        print >>sys.stderr, " ".join(args)
+            print()
+        print(" ".join(args), file=sys.stderr)
         self.halfway = False
     def warning(self, *args):
         if self.halfway:
-            print
-        print >>sys.stderr, " ".join(args)
+            print()
+        print(" ".join(args), file=sys.stderr)
         self.halfway = False
     def error(self, *args):
         if self.halfway:
-            print
-        print >>sys.stderr, " ".join(args)
+            print()
+        print(" ".join(args), file=sys.stderr)
         self.halfway = False
 
 class BatchProgress:
@@ -160,25 +164,25 @@ class BatchProgress:
         self.task = None
     def begin(self, task):
         self.task = task
-        print "begin: %s\n" % self.task,
+        print("begin: %s\n" % self.task, end='')
         sys.stdout.flush()
     def progress(self, percent):
-        print "progress: %d/100\n" % percent,
+        print("progress: %d/100\n" % percent, end='')
         sys.stdout.flush()
     def end(self):
-        print "done: %s\n" % self.task
+        print("done: %s\n" % self.task)
         sys.stdout.flush()
     def verbose(self, *args):
-        print "verbose: %s" % (" ".join(args))
+        print("verbose: %s" % (" ".join(args)))
         sys.stdout.flush()
     def notice(self, *args):
-        print "notice: %s" % (" ".join(args))
+        print("notice: %s" % (" ".join(args)))
         sys.stdout.flush()
     def warning(self, *args):
-        print "warning: %s" % (" ".join(args))
+        print("warning: %s" % (" ".join(args)))
         sys.stdout.flush()
     def error(self, *args):
-        print "error: %s" % (" ".join(args))
+        print("error: %s" % (" ".join(args)))
         sys.stdout.flush()
 
 class SilentProgress:
@@ -196,9 +200,9 @@ class SilentProgress:
     def notice(self, *args):
         pass
     def warning(self, *args):
-        print >>sys.stderr, " ".join(args)
+        print(" ".join(args), file=sys.stderr)
     def error(self, *args):
-        print >>sys.stderr, " ".join(args)
+        print(" ".join(args), file=sys.stderr)
 
 class ClientProgress:
     """
@@ -304,7 +308,7 @@ class ServerProgress:
         try:
             sock = self.sock.accept()[0]
             self.proxied.append(ServerSenderProgress(sock, self.task))
-        except socket.error, e:
+        except socket.error as e:
             if e.args[0] != errno.EAGAIN:
                 raise
         pass
@@ -339,13 +343,12 @@ class ExecutionTime(object):
     with ExecutionTime("db flush"):
         db.flush()
     """
-    import time
     def __init__(self, info=""):
         self.info = info
     def __enter__(self):
         self.now = time.time()
     def __exit__(self, type, value, stack):
-        print "%s: %s" % (self.info, time.time() - self.now)
+        print("%s: %s" % (self.info, time.time() - self.now))
 
 class Indexer(object):
     """
@@ -375,7 +378,7 @@ class Indexer(object):
         try:
             # Try to create it anyway
             os.mkdir(pathname)
-        except OSError, e:
+        except OSError as e:
             if e.errno != errno.EEXIST:
                 # If we got an error besides path already existing, fail
                 raise
@@ -438,7 +441,7 @@ class Indexer(object):
             # Wrap the current progress with the server sender
             self.progress = ServerProgress(self.progress)
             return True
-        except IOError, e:
+        except IOError as e:
             if e.errno == errno.EACCES or e.errno == errno.EAGAIN:
                 return False
             else:
@@ -484,7 +487,7 @@ class Indexer(object):
                 cur_timestamp = os.path.getmtime(axi.XAPIANDBSTAMP)
             else:
                 cur_timestamp = 0
-        except OSError, e:
+        except OSError as e:
             cur_timestamp = 0
             self.progress.notice("Reading current timestamp failed: %s. Assuming the index has not been created yet." % e)
 
@@ -575,6 +578,14 @@ class Indexer(object):
         seen = set()
         for fname in fnames:
             infd = open(fname)
+            # In Python 3, you cannot tell() on a file object while
+            # iterating so you have to pop the hood to get at the
+            # underlying buffer.  In Python 2, the file object doesn't have
+            # this attribute, or this restriction.
+            try:
+                tellable = infd.buffer
+            except AttributeError:
+                tellable = infd
             # Get file size to compute progress
             total = os.fstat(infd.fileno())[6]
             for idx, pkg in enumerate(deb822.Deb822.iter_paragraphs(infd)):
@@ -584,7 +595,7 @@ class Indexer(object):
                 # Print approximate progress by checking the current read position
                 # against the file size
                 if total > 0 and idx % 200 == 0:
-                    cur = infd.tell()
+                    cur = tellable.tell()
                     self.progress.progress(100*cur/total)
                 yield self.get_document_from_deb822(pkg)
 
@@ -720,9 +731,8 @@ class Indexer(object):
         self.progress.verbose("Installing the new index.")
 
         #os.symlink(tmpidxfname, axi.XAPIANDBPATH + "/index.tmp")
-        out = open(axi.XAPIANINDEX + ".tmp", "w")
-        print >>out, "auto", os.path.abspath(dbdir)
-        out.close()
+        with open(axi.XAPIANINDEX + ".tmp", "w") as out:
+            print("auto", os.path.abspath(dbdir), file=out)
         os.rename(axi.XAPIANINDEX + ".tmp", axi.XAPIANINDEX)
 
         # Remove all other index.* directories that are not the newly created one
@@ -754,9 +764,8 @@ class Indexer(object):
         Write the prefix information on the given file
         """
         self.progress.verbose("Writing prefix information to %s." % pathname)
-        out = open(pathname+".tmp", "w")
-
-        print >>out, textwrap.dedent("""
+        with open(pathname+".tmp", "w") as out:
+            print(textwrap.dedent("""
         # This file contains the information about keyword prefixes used in the
         # APT Xapian index.
         #
@@ -767,31 +776,30 @@ class Indexer(object):
         # This file lists terms with their index prefix, their queryparser
         # prefix, whether queryparser should treat it as boolean or
         # probabilistic and a short description.
-        """).lstrip()
+        """).lstrip(), file=out)
 
-        # Aggregate and normalise prefix information from all the plugins
-        prefixes = dict()
-        for addon in self.plugins:
-            for p in addon.info.get("prefixes", []):
-                idx = p.get("idx", None)
-                if idx is None: continue
-                qp = p.get("qp", None)
-                type = p.get("type", None)
-                desc = p.get("desc", None)
-                # TODO: warn of inconsistencies (plugins that disagree on qp or type)
-                old = prefixes.setdefault(idx, dict())
-                if qp: old.setdefault("qp", qp)
-                if type: old.setdefault("type", type)
-                if desc: old.setdefault("desc", desc)
+            # Aggregate and normalise prefix information from all the plugins
+            prefixes = dict()
+            for addon in self.plugins:
+                for p in addon.info.get("prefixes", []):
+                    idx = p.get("idx", None)
+                    if idx is None: continue
+                    qp = p.get("qp", None)
+                    type = p.get("type", None)
+                    desc = p.get("desc", None)
+                    # TODO: warn of inconsistencies (plugins that disagree on qp or type)
+                    old = prefixes.setdefault(idx, dict())
+                    if qp: old.setdefault("qp", qp)
+                    if type: old.setdefault("type", type)
+                    if desc: old.setdefault("desc", desc)
 
-        for name, info in sorted(prefixes.iteritems(), key=lambda x: x[0]):
-            print >>out, "%s\t%s\t%s\t# %s" % (
-                name,
-                info.get("qp", "-"),
-                info.get("type", "-"),
-                info.get("desc", "(description is missing)"))
+            for name, info in sorted(prefixes.items(), key=itemgetter(0)):
+                print("%s\t%s\t%s\t# %s" % (
+                    name,
+                    info.get("qp", "-"),
+                    info.get("type", "-"),
+                    info.get("desc", "(description is missing)")), file=out)
 
-        out.close()
         # Atomic update of the documentation
         os.rename(pathname+".tmp", pathname)
 
@@ -800,9 +808,9 @@ class Indexer(object):
         Write the value information on the given file
         """
         self.progress.verbose("Writing value information to %s." % pathname)
-        out = open(pathname+".tmp", "w")
+        with open(pathname+".tmp", "w") as out:
 
-        print >>out, textwrap.dedent("""
+            print(textwrap.dedent("""
         # This file contains the mapping between names of numeric values indexed in the
         # APT Xapian index and their index
         #
@@ -814,13 +822,12 @@ class Indexer(object):
         # The format is exactly like /etc/services with name, number and optional
         # aliases, with the difference that the second column does not use the
         # "/protocol" part, which would be meaningless here.
-        """).lstrip()
+        """).lstrip(), file=out)
 
-        for name, idx in sorted(self.values.iteritems(), key=lambda x: x[1]):
-            desc = self.values_desc[name]
-            print >>out, "%s\t%d\t# %s" % (name, idx, desc)
+            for name, idx in sorted(self.values.items(), key=itemgetter(1)):
+                desc = self.values_desc[name]
+                print("%s\t%d\t# %s" % (name, idx, desc), file=out)
 
-        out.close()
         # Atomic update of the documentation
         os.rename(pathname+".tmp", pathname)
 
@@ -844,8 +851,8 @@ class Indexer(object):
                 self.progress.notice("Skipping documentation for plugin", addon.filename)
 
         # Write the documentation in pathname
-        out = open(pathname+".tmp", "w")
-        print >>out, textwrap.dedent("""
+        with open(pathname+".tmp", "w") as out:
+            print(textwrap.dedent("""
         ===============
         Database layout
         ===============
@@ -861,12 +868,12 @@ class Indexer(object):
         numeric values is found in ``%s``.
 
         The data sources used for indexing are:
-        """).lstrip() % (axi.XAPIANDBPATH, axi.XAPIANDBVALUES)
+        """).lstrip() % (axi.XAPIANDBPATH, axi.XAPIANDBVALUES), file=out)
 
-        for d in docinfo:
-            print >>out, " * %s: %s" % (d['name'], d['shortDesc'])
+            for d in docinfo:
+                print(" * %s: %s" % (d['name'], d['shortDesc']), file=out)
 
-        print >>out, textwrap.dedent("""
+                print(textwrap.dedent("""
         This Xapian index follows the conventions for term prefixes described in
         ``/usr/share/doc/xapian-omega/termprefixes.txt.gz``.
 
@@ -885,14 +892,13 @@ class Indexer(object):
         Active data sources
         -------------------
 
-        """)
-        for d in docinfo:
-            print >>out, d['name']
-            print >>out, '='*len(d['name'])
-            print >>out, textwrap.dedent(d['fullDoc'])
-            print >>out
+        """), file=out)
+            for d in docinfo:
+                print(d['name'], file=out)
+                print('='*len(d['name']), file=out)
+                print(textwrap.dedent(d['fullDoc']), file=out)
+                print(file=out)
 
-        out.close()
         # Atomic update of the documentation
         os.rename(pathname+".tmp", pathname)
 

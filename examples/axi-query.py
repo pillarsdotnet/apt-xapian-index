@@ -20,6 +20,8 @@
 # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #
 
+from __future__ import print_function
+
 from aptxapianindex import *
 from optparse import OptionParser
 import sys
@@ -96,12 +98,12 @@ if options.sort:
 # Display the results.
 cache = apt.Cache()
 matches = enquire.get_mset(0, 20)
-print "%i results found." % matches.get_matches_estimated()
-print "Results 1-%i:" % matches.size()
+print("%i results found." % matches.get_matches_estimated())
+print("Results 1-%i:" % matches.size())
 for m in matches:
     name = m.document.get_data()
     pkg = cache[name]
     if pkg.candidate:
-        print "%i%% %s - %s" % (m.percent, name, pkg.candidate.summary)
+        print("%i%% %s - %s" % (m.percent, name, pkg.candidate.summary))
 
 sys.exit(0)

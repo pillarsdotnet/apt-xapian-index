@@ -15,9 +15,9 @@ setup(name='apt-xapian-index',
       author=['Enrico Zini'],
       author_email=['enrico@debian.org'],
       url='http://www.enricozini.org/sw/apt-xapian-index/',
-      install_requires = [
-          "debian", "apt", "xapian",
-      ],
+      ## install_requires = [
+      ##     "debian", "apt", "xapian",
+      ## ],
       license='GPL',
       platforms='any',
       packages=['axi'],

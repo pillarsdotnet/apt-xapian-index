@@ -5,7 +5,7 @@ Maintainer: Enrico Zini <enrico@debian.org>
 Uploaders: David Paleino <dapal@debian.org>
 Build-Depends: debhelper (>= 7.0.50~)
 Build-Depends-Indep: help2man, python (>= 2.6.6-3~), dh-python,
- bash-completion (>= 1:1.0-1~), 
+ bash-completion (>= 1:1.0-1~),
  python-xapian (>= 1.0.2),
  python-apt (>= 0.7.93.2),
  python-debian (>= 0.1.14),

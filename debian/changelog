@@ -1,3 +1,12 @@
+apt-xapian-index (0.48~test0) UNRELEASED; urgency=medium
+
+  * Keeping Python 2 as the default, port to bilingual support for Python 3.
+  * d/compat: Bump to version 9.
+  * d/control: Bump debhelper version to >= 9.
+  * d/rules: Fix the dh argument order.
+
+ -- Barry Warsaw <barry@debian.org>  Tue, 03 Nov 2015 14:29:25 -0600
+
 apt-xapian-index (0.47) unstable; urgency=low
 
   [ Enrico Zini ]
