@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/python3
 
 # axi-searchasyoutype - Search-as-you-type demo
 #

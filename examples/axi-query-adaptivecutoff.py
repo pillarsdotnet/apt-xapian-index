@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/python3
 
 # axi-query-adaptivecutoff - Use an adaptive cutoff to select results
 #
