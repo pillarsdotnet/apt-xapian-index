@@ -1,3 +1,10 @@
+apt-xapian-index (0.47+nmu1) unstable; urgency=medium
+
+  * Non-maintainer upload.
+  * Remove call to update-python-modules from postinst script. Closes: #793681
+
+ -- Sven Joachim <svenjoac@gmx.de>  Fri, 13 Nov 2015 21:06:50 +0100
+
 apt-xapian-index (0.47) unstable; urgency=low
 
   [ Enrico Zini ]
