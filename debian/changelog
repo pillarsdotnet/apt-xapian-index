@@ -2,6 +2,7 @@ apt-xapian-index (0.47+nmu2) unstable; urgency=medium
 
   * Non-maintainer upload.
   * Remove /etc/bash_completion.d/axi-cache on upgrades. Closes: #806234
+  * Bump bash-completion build dependency to 1:2.1-4.2~ (see #668254).
 
  -- Sven Joachim <svenjoac@gmx.de>  Wed, 25 Nov 2015 19:07:27 +0100
 
