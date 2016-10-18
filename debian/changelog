@@ -8,6 +8,7 @@ apt-xapian-index (0.48) unstable; urgency=medium
   * Remove suggests on no longer existing app-install-data (Closes: #773549)
   * Remove hard coded depends on python - interpreter depends are provided by
     python:Depends
+  * Bump standards version to 3.9.8 without further change
 
  -- Scott Kitterman <scott@kitterman.com>  Fri, 15 Jul 2016 13:14:56 -0400
 
