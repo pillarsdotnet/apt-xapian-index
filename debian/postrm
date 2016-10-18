@@ -7,7 +7,7 @@ dpkg-maintscript-helper rm_conffile /etc/bash_completion.d/axi-cache 0.47+nmu2~ 
 
 if [ "$1" = "remove" -o "$1" = "purge" ]; then
 	echo "Removing index /var/lib/apt-xapian-index..."
-	rm -rf /var/lib/apt-xapian-index
+	rm -rf /var/cache/apt-xapian-index
 fi
 
 if [ "$1" = "remove" -o "$1" = "purge" ]; then
