@@ -1,8 +1,7 @@
 Source: apt-xapian-index
 Section: admin
 Priority: optional
-Maintainer: Enrico Zini <enrico@debian.org>
-Uploaders: David Paleino <dapal@debian.org>
+Maintainer: Debian QA Group <packages@qa.debian.org>
 Build-Depends: debhelper (>= 7.0.50~)
 Build-Depends-Indep: help2man, python (>= 2.6.6-3~), dh-python,
  bash-completion (>= 1:2.1-4.2~),
