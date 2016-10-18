@@ -5,6 +5,7 @@ apt-xapian-index (0.48) unstable; urgency=medium
   * Bump version to 0.48 in update-apt-xapian-index
   * Correct index location in postrm so it is removed when the package is
     removed/purged (Closes: #799258)
+  * Remove suggests on no longer existing app-install-data (Closes: #773549)
 
  -- Scott Kitterman <scott@kitterman.com>  Fri, 15 Jul 2016 13:14:56 -0400
 
