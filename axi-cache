@@ -838,7 +838,12 @@ class Cmdline(object):
                 print >>sys.stderr, "Invalid command: `%s'.\n" % self.cmd
                 self.do_help(self.args)
                 return 1
-            return f(self.args)
+            try:
+                return f(self.args)
+            except xapian.FeatureUnavailableError:
+                print >>sys.stderr, "Existing Xapian index is incompatible, please rebuild it using\n"
+                print >>sys.stderr, "the update-apt-xapian-index command run as root (using sudo/su).\n"
+                return 1
 
 if __name__ == "__main__":
     ui = Cmdline()

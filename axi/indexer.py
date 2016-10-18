@@ -667,7 +667,11 @@ class Indexer(object):
             return self.rebuild()
 
         dbkind, dbpath = open(axi.XAPIANINDEX).readline().split()
-        self.updateIndex(dbpath)
+        try:
+            self.updateIndex(dbpath)
+        except xapian.FeatureUnavailableError:
+            self.progress.notice("Existing Xapian index is incompatible: falling back to full rebuild")
+            return self.rebuild()
 
         # Update the index timestamp
         if not os.path.exists(axi.XAPIANDBSTAMP):

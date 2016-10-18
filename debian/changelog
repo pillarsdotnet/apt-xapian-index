@@ -2,6 +2,7 @@ apt-xapian-index (0.49) UNRELEASED; urgency=medium
 
   * QA upload.
   * Wrap and sort Debian packaging data
+  * Gracefully handle database format removals from Xapian (Closes: #839982)
 
  -- Paul Wise <pabs@debian.org>  Tue, 18 Oct 2016 11:06:03 +0800
 
