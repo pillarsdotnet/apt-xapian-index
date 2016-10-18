@@ -2,6 +2,7 @@ apt-xapian-index (0.48) unstable; urgency=medium
 
   * QA upload.
   * Set package maintainer to Debian QA Group (Closes: #813201)
+  * Bump version to 0.48 in update-apt-xapian-index
 
  -- Scott Kitterman <scott@kitterman.com>  Fri, 15 Jul 2016 13:14:56 -0400
 
