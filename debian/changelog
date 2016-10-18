@@ -1,3 +1,9 @@
+apt-xapian-index (0.48) unstable; urgency=medium
+
+  * QA upload.
+
+ -- Scott Kitterman <scott@kitterman.com>  Fri, 15 Jul 2016 13:14:56 -0400
+
 apt-xapian-index (0.47+nmu2) unstable; urgency=medium
 
   * Non-maintainer upload.
