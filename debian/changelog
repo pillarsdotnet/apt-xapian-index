@@ -3,7 +3,7 @@ apt-xapian-index (0.50) UNRELEASED; urgency=medium
   * QA upload.
 
   [ Barry Warsaw ]
-  * Switch to Python 3 as the default.
+  * Switch to Python 3 as the default. (Closes: #804099)
   * d/compat: Bump to version 9.
   * d/control:
     - Bump debhelper version to >= 9.
