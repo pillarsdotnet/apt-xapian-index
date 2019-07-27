@@ -51,7 +51,7 @@ parser.add_option("-q", "--quiet", action="store_true", help="quiet mode: only o
 parser.add_option("-v", "--verbose", action="store_true", help="verbose mode")
 parser.add_option("-f", "--force", action="store_true", help="force database rebuild even if it's already up to date")
 parser.add_option("--pkgfile", action="append", help="do not use the APT cache, but the given Package file")
-parser.add_option("--batch-mode", action="store_true", help="use progress reporting suitable from programatic parsing.")
+parser.add_option("--batch-mode", action="store_true", help="use progress reporting suitable from programmatic parsing.")
 parser.add_option("-u","--update", action="store_true", help="incremental update, reindexing only those packages whose version has changed since the last run")
 (opts, args) = parser.parse_args()
 

@@ -19,6 +19,7 @@ apt-xapian-index (0.50) UNRELEASED; urgency=medium
   * Correctly import from the Python 3 configparser module
   * Decode bytes from Xapian to Python 3 strings
   * Update VCS information to use the new Salsa repo
+  * Fix spelling errors
 
  -- Barry Warsaw <barry@debian.org>  Tue, 03 Nov 2015 14:29:25 -0600
 
