@@ -1,6 +1,5 @@
 Repo:
-  git://git.debian.org/git/collab-maint/apt-xapian-index.git
-  http://git.debian.org/?p=collab-maint/apt-xapian-index.git
+  https://salsa.debian.org/debian/apt-xapian-index.git
 
 Idea:
  - Many data sources each maintain their own data, but provide a plugin to

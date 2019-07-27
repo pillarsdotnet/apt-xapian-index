@@ -14,8 +14,8 @@ Build-Depends-Indep:
  python3-nose,
  python3-xapian,
 Standards-Version: 3.9.8
-Vcs-Git: git://git.debian.org/git/collab-maint/apt-xapian-index.git
-Vcs-Browser: http://git.debian.org/?p=collab-maint/apt-xapian-index.git
+Vcs-Git: https://salsa.debian.org/debian/apt-xapian-index.git
+Vcs-Browser: https://salsa.debian.org/debian/apt-xapian-index
 Homepage: http://www.enricozini.org/sw/apt-xapian-index/
 X-Python3-Version: >=3.4
 
