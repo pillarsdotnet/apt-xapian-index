@@ -87,7 +87,7 @@ eset = enquire.get_eset(10, rset)
 # Read on...
 print()
 print("Terms that could improve the search:", end='')
-print(", ".join(["%s (%.2f%%)" % (res.term, res.weight) for res in eset]))
+print(", ".join(["%s (%.2f%%)" % (res.term.decode('utf-8'), res.weight) for res in eset]))
 
 
 # You can also abuse this feature to show what are the tags that are most
@@ -112,6 +112,6 @@ eset = enquire.get_eset(10, rset, Filter())
 # Print out the resulting tags
 print()
 print("Tags that could improve the search:", end='')
-print(", ".join(["%s (%.2f%%)" % (res.term[2:], res.weight) for res in eset]))
+print(", ".join(["%s (%.2f%%)" % (res.term.decode('utf-8')[2:], res.weight) for res in eset]))
 
 sys.exit(0)

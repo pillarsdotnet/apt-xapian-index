@@ -93,6 +93,6 @@ eset = enquire.get_eset(10, rset, Filter())
 
 # Print out the results
 for res in eset:
-    print("%.2f %s" % (res.weight, res.term[2:]))
+    print("%.2f %s" % (res.weight, res.term.decode('utf-8')[2:]))
 
 sys.exit(0)

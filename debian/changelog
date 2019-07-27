@@ -17,6 +17,7 @@ apt-xapian-index (0.50) UNRELEASED; urgency=medium
   * Use dpkg-source format 3.0 (native)
   * Use the current version of python3-xapian
   * Correctly import from the Python 3 configparser module
+  * Decode bytes from Xapian to Python 3 strings
 
  -- Barry Warsaw <barry@debian.org>  Tue, 03 Nov 2015 14:29:25 -0600
 

@@ -110,7 +110,7 @@ class Results:
 
         # Since the last word can be partially typed, we add all words that
         # begin with the last one.
-        terms.extend([x.term for x in db.allterms(args[-1])])
+        terms.extend([x.term.decode('utf-8') for x in db.allterms(args[-1])])
 
         # Build the query
         query = xapian.Query(xapian.Query.OP_OR, terms)

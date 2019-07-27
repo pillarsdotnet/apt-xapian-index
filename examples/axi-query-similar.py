@@ -72,6 +72,7 @@ for pkgname in args:
     if not doc: continue
     # Retrieve all the terms in the document
     for t in doc.termlist():
+        t = t.decode('utf-8')
         if len(t.term) < 2 or t.term[:2] != 'XP':
             terms.append(t.term)
 

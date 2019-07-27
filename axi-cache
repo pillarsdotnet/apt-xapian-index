@@ -96,6 +96,7 @@ if not helponly:
                 self.exclude = set([self.stem(x) for x in exclude]) if exclude else set()
                 self.prefix = prefix
             def __call__(self, term):
+                term = term.decode('utf-8')
                 if len(term) < 4: return False
                 if self.prefix is not None:
                     # Skip leading uppercase chars
@@ -110,12 +111,14 @@ if not helponly:
 
         class TermFilter(BasicFilter):
             def __call__(self, term):
+                term = term.decode('utf-8')
                 if len(term) < 4: return False
                 if self.stem(term) in self.exclude: return False
                 return term[0].islower()
 
         class TagFilter(xapian.ExpandDecider):
             def __call__(self, term):
+                term = term.decode('utf-8')
                 return term.startswith("XT")
 
         def __init__(self):
@@ -747,7 +750,7 @@ class Cmdline(object):
     def clean_suggestions(self, eset):
         res = []
         for r in eset:
-            res.append(self.db.unprefix(r.term))
+            res.append(self.db.unprefix(r.term.decode('utf-8')))
         #res.sort()
         return res
 
@@ -782,7 +785,7 @@ class Cmdline(object):
                 weight = math.log(res.weight)
                 if maxscore == None: maxscore = weight
                 score = float(weight) / maxscore
-                tag = self.db.unprefix(res.term)[4:]
+                tag = self.db.unprefix(res.term.decode('utf-8'))[4:]
                 desc = describe_tag(tag)
                 if desc is None:
                     print("%i%% %s" % (int(score * 100), tag))
@@ -799,7 +802,7 @@ class Cmdline(object):
                 print("No more results to show")
             self.print_all_matches((m for m in matches))
             if first == 0:
-                sc = self.db.get_spelling_correction()
+                sc = self.db.get_spelling_correction().decode('utf-8')
                 if sc:
                     print("Did you mean:", sc, "?")
                 sugg = self.clean_suggestions(self.db.get_suggestions(count=7, filter=DB.TermFilter(stemmer=self.db.stem, exclude=self.args)))
@@ -818,7 +821,7 @@ class Cmdline(object):
         """
         aptcache = apt.Cache(progress=AptSilentProgress())
         for m in matches_iter:
-            name = m.document.get_data()
+            name = m.document.get_data().decode('utf-8')
             try:
                 pkg = aptcache[name]
             except KeyError:
