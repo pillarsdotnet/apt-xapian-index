@@ -5,11 +5,14 @@ except ImportError:
     HAS_APT=False
 import xapian
 import re
-import os, os.path, urllib
+import os
+import codecs
 try:
     from debian import deb822
 except ImportError:
     from debian_bundle import deb822
+
+from six.moves.urllib_parse import unquote
 
 APTLISTDIR="/var/lib/apt/lists"
 
@@ -21,7 +24,7 @@ def translationFiles(langs=None):
         mo = tfile.search(f)
         if not mo: continue
         if langs and not mo.group(1) in langs: continue
-        yield urllib.unquote(mo.group(1)), os.path.join(APTLISTDIR, f)
+        yield unquote(mo.group(1)), os.path.join(APTLISTDIR, f)
 
 class Indexer:
     def __init__(self, lang, file):
@@ -38,13 +41,14 @@ class Indexer:
         # Read the translated descriptions
         self.descs = dict()
         desckey = "Description-"+self.lang
-        for pkg in deb822.Deb822.iter_paragraphs(open(file)):
-            # I need this if because in some translation files, some packages
-            # have a different Description header.  For example, in the -de
-            # translations, I once found a Description-de.noguide: header
-            # instead of Description-de:
-            if desckey in pkg:
-                self.descs[pkg["Package"]] = pkg[desckey]
+        with codecs.open(file, 'r', encoding='utf-8') as fp:
+            for pkg in deb822.Deb822.iter_paragraphs(fp):
+                # I need this if because in some translation files, some
+                # packages have a different Description header.  For example,
+                # in the -de translations, I once found a
+                # Description-de.noguide: header instead of Description-de:
+                if desckey in pkg:
+                    self.descs[pkg["Package"]] = pkg[desckey]
 
     def index(self, document):
         name = document.get_data()

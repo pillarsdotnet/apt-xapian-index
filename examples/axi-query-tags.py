@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/python3
 
 # axi-query-tags - Look for Debtags tags by keyword
 #
@@ -17,6 +17,8 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+
+from __future__ import print_function
 
 from optparse import OptionParser
 import sys
@@ -91,6 +93,6 @@ eset = enquire.get_eset(10, rset, Filter())
 
 # Print out the results
 for res in eset:
-    print "%.2f %s" % (res.weight, res.term[2:])
+    print("%.2f %s" % (res.weight, res.term[2:]))
 
 sys.exit(0)

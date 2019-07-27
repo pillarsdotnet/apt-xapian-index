@@ -3,7 +3,7 @@ try:
     HAS_APT=True
 except ImportError:
     HAS_APT=False
-import cPickle
+import pickle
 import os
 import os.path
 import time
@@ -69,7 +69,7 @@ class CatalogedTime:
             self._packages_cataloged_file = None
         if (self._packages_cataloged_file and 
             os.path.exists(self._packages_cataloged_file)):
-            self._package_cataloged_time = cPickle.load(open(self._packages_cataloged_file))
+            self._package_cataloged_time = pickle.load(open(self._packages_cataloged_file, "rb"))
         else:
             self._package_cataloged_time = {}
         self.now = time.time()
@@ -123,8 +123,8 @@ class CatalogedTime:
         Called when the indexing is finihsed
         """
         if self._packages_cataloged_file:
-            f=open(self._packages_cataloged_file+".new", "w")
-            res = cPickle.dump(self._package_cataloged_time, f)
+            f=open(self._packages_cataloged_file+".new", "wb")
+            res = pickle.dump(self._package_cataloged_time, f)
             f.close()
             os.rename(self._packages_cataloged_file+".new",
                       self._packages_cataloged_file)

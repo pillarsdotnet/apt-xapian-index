@@ -1,3 +1,18 @@
+apt-xapian-index (0.50) UNRELEASED; urgency=medium
+
+  * Switch to Python 3 as the default.
+  * d/compat: Bump to version 9.
+  * d/control:
+    - Bump debhelper version to >= 9.
+    - Switch dependencies to their Python 3 version.
+    - Use X-Python3-Version instead.
+  * d/rules:
+    - Fix the dh argument order.
+    - Use --with=python3 and --build-system=pybuild
+    - Run the tests in an override_dh_auto_test target.
+
+ -- Barry Warsaw <barry@debian.org>  Tue, 03 Nov 2015 14:29:25 -0600
+
 apt-xapian-index (0.49) unstable; urgency=medium
 
   * QA upload.

@@ -15,6 +15,6 @@ case "$1" in
 		rm -rf test/test-coverage test/.coverage testdb
 		;;
 	*)
-		nosetests -w test "$@"
+		python3 -m nose -w test "$@"
 		;;
 esac

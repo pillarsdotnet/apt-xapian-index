@@ -129,7 +129,7 @@ class Descriptions:
             self.indexer.index_text_without_positions(pkg["Description"])
         else:
             # check if we have a translated description
-            for k in pkg.keys():
+            for k in pkg:
                 if k.startswith('Description-'):
                     self.indexer.index_text_without_positions(pkg[k])
                     break

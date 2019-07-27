@@ -18,6 +18,8 @@
 # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #
 
+from __future__ import print_function
+
 import os
 import os.path
 import sys
@@ -59,7 +61,7 @@ def readValueDB(pathname=XAPIANDBVALUES, quiet=False):
             mo = re_value.match(line)
             if not mo:
                 if not quiet:
-                    print >>sys.stderr, "%s:%d: line is not `name value [# description]': ignored" % (pathname, idx+1)
+                    print("%s:%d: line is not `name value [# description]': ignored" % (pathname, idx+1), file=sys.stderr)
                 continue
             # Parse the number
             name = mo.group(1)
@@ -70,10 +72,10 @@ def readValueDB(pathname=XAPIANDBVALUES, quiet=False):
             descs[name] = desc
         if not values:
             raise BrokenIndexError
-    except (OSError, IOError, BrokenIndexError), e:
+    except (OSError, IOError, BrokenIndexError) as e:
         # If we can't read the database, fallback to defaults
         if not quiet:
-            print >>sys.stderr, "%s: %s. Falling back on a default value database" % (pathname, e)
+            print("%s: %s. Falling back on a default value database" % (pathname, e), file=sys.stderr)
         values = DEFAULT_VALUES
         descs = DEFAULT_VALUE_DESCS
     return values, descs

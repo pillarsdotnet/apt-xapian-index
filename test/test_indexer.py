@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 import unittest
-import sys, os.path
+import os
 import axi
 import axi.indexer
 import shutil
@@ -25,7 +25,7 @@ def smallcache(pkglist=["apt", "libept-dev", "gedit"]):
 
         def __getitem__(self, name):
             if name not in self._pkgs:
-                raise KeyError, "`%s' not in wrapped cache" % name
+                raise KeyError("`%s' not in wrapped cache" % name)
             return self._cache[name]
 
     return sc
