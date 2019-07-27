@@ -617,6 +617,9 @@ class Indexer(object):
             if idx % 5000 == 0: self.progress.progress(100*idx/count)
             doc = db.get_document(m.docid)
             pkg = doc.get_data()
+            if bytes is not str and isinstance(pkg, bytes):
+                # python3-apt requires strings.
+                pkg = pkg.decode('utf-8')
             # this will return '' if there is no value 0, which is fine because it
             # will fail the comparison with the candidate version causing a reindex
             dbver = doc.get_value(0)
