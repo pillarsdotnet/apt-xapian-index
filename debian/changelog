@@ -20,6 +20,7 @@ apt-xapian-index (0.50) UNRELEASED; urgency=medium
   * Decode bytes from Xapian to Python 3 strings
   * Update VCS information to use the new Salsa repo
   * Switch from debian/compat to debhelper-compat
+  * Bump debhelper compat level to 12
   * Fix spelling errors
 
  -- Barry Warsaw <barry@debian.org>  Tue, 03 Nov 2015 14:29:25 -0600
