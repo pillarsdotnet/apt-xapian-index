@@ -1,5 +1,7 @@
 apt-xapian-index (0.50) UNRELEASED; urgency=medium
 
+  * QA upload.
+
   [ Barry Warsaw ]
   * Switch to Python 3 as the default.
   * d/compat: Bump to version 9.
