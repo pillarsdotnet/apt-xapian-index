@@ -268,7 +268,7 @@ apt-xapian-index (0.30) unstable; urgency=low
     terms from the previous "search" query
   * axi-cache: implemented showpkg
   * axi-cache: implemented showsrc
-  * axi-cache: implemented depends, rdepends, policy, madison 
+  * axi-cache: implemented depends, rdepends, policy, madison
 
   [ David Paleino ]
   * axi-cache.sh: move common "else" clause out of the last case..esac
