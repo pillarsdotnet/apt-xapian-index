@@ -30,6 +30,9 @@ apt-xapian-index (0.50) UNRELEASED; urgency=medium
   [ Elena Grandi ]
   * Don't traceback on missing index. Closes: #758403
 
+  [ Ralf Treinen ]
+  * Fix typo in postrm (Closes: #841417)
+
  -- Barry Warsaw <barry@debian.org>  Tue, 03 Nov 2015 14:29:25 -0600
 
 apt-xapian-index (0.49) unstable; urgency=medium
