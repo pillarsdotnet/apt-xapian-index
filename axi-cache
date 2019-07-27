@@ -44,7 +44,7 @@ XDG_CACHE_HOME = os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")
 CACHEFILE = os.path.join(XDG_CACHE_HOME, "axi-cache.state")
 
 try:
-    from ConfigParser import RawConfigParser
+    from configparser import RawConfigParser
     import re
     import math
     import xapian
