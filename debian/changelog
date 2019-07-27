@@ -15,6 +15,7 @@ apt-xapian-index (0.50) UNRELEASED; urgency=medium
     - Run the tests in an override_dh_auto_test target.
 
   [ Paul Wise ]
+  * Use the right path to the GPLv2 in Debian
   * Migrate a few minor things to Python 2 only
   * Use dpkg-source format 3.0 (native)
   * Use the current version of python3-xapian
