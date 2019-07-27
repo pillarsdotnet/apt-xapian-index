@@ -15,6 +15,7 @@ apt-xapian-index (0.50) UNRELEASED; urgency=medium
   [ Paul Wise ]
   * Migrate a few minor things to Python 2 only
   * Use dpkg-source format 3.0 (native)
+  * Use the current version of python3-xapian
 
  -- Barry Warsaw <barry@debian.org>  Tue, 03 Nov 2015 14:29:25 -0600
 
