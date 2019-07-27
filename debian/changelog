@@ -1,5 +1,6 @@
 apt-xapian-index (0.50) UNRELEASED; urgency=medium
 
+  [ Barry Warsaw ]
   * Switch to Python 3 as the default.
   * d/compat: Bump to version 9.
   * d/control:
@@ -10,6 +11,9 @@ apt-xapian-index (0.50) UNRELEASED; urgency=medium
     - Fix the dh argument order.
     - Use --with=python3 and --build-system=pybuild
     - Run the tests in an override_dh_auto_test target.
+
+  [ Paul Wise ]
+  * Migrate a few minor things to Python 2 only
 
  -- Barry Warsaw <barry@debian.org>  Tue, 03 Nov 2015 14:29:25 -0600
 
