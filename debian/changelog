@@ -1,6 +1,7 @@
 apt-xapian-index (0.51) UNRELEASED; urgency=medium
 
   * Use set -e rather than passing -e on the shebang-line.
+  * Add missing build dependency on dh addon.
 
  -- Debian Janitor <janitor@jelmer.uk>  Mon, 25 Nov 2019 07:07:51 +0000
 
