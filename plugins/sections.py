@@ -83,7 +83,12 @@ class Sections:
         document  is the document to update
         pkg       is the python-apt Package object for this package
         """
-        sec = pkg.section
+        sec = None
+        if pkg.candidate:
+            sec = pkg.candidate.section
+        elif pkg.versions:
+            sec = pkg.versions[0].section
+
         if sec:
             document.add_term("XS"+sec.lower())
 
