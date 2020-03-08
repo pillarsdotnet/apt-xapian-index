@@ -5,6 +5,7 @@ apt-xapian-index (0.51) UNRELEASED; urgency=medium
 
   [ Julian Andres Klode ]
   * Port the code to work with apt 1.9
+  * Do not pass memonly=True
 
  -- Debian Janitor <janitor@jelmer.uk>  Mon, 25 Nov 2019 07:07:51 +0000
 
