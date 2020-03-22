@@ -4,6 +4,7 @@ apt-xapian-index (0.51) unstable; urgency=medium
 
   [ Debian Janitor ]
   * Use set -e rather than passing -e on the shebang-line.
+  * Add missing build dependency on dh addon.
 
   [ Julian Andres Klode ]
   * Port the code to work with apt 1.9 (Closes: #931133)
