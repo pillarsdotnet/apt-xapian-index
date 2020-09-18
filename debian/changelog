@@ -1,3 +1,9 @@
+apt-xapian-index (0.52) UNRELEASED; urgency=medium
+
+  * Use set -e rather than passing -e on the shebang-line.
+
+ -- Debian Janitor <janitor@jelmer.uk>  Fri, 18 Sep 2020 20:50:25 -0000
+
 apt-xapian-index (0.51) unstable; urgency=medium
 
   * QA upload.
