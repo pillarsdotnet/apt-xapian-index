@@ -6,7 +6,7 @@ Build-Depends:
  debhelper-compat (= 12),
  dh-python | dh-sequence-python3,
 Build-Depends-Indep:
- bash-completion (>= 1:2.1-4.2~),
+ bash-completion,
  dh-python,
  help2man,
  python3-all,
