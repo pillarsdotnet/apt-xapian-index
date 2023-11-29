@@ -34,7 +34,7 @@ import re
 import pickle
 
 from operator import itemgetter
-from six.moves.urllib_parse import unquote
+from urllib.parse import unquote
 
 APTLISTDIR="/var/lib/apt/lists"
 

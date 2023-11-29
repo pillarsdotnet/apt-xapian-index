@@ -27,7 +27,7 @@
 
 from operator import itemgetter
 from optparse import OptionParser
-from six import StringIO
+from io import StringIO
 import sys
 import os, os.path
 import axi

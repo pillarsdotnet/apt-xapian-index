@@ -12,7 +12,7 @@ try:
 except ImportError:
     from debian_bundle import deb822
 
-from six.moves.urllib_parse import unquote
+from urllib.parse import unquote
 
 APTLISTDIR="/var/lib/apt/lists"
 
