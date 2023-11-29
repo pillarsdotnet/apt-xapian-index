@@ -8,13 +8,13 @@ case "$1" in
 	--cov)
 		echo "Run with code coverage..."
 		shift
-		nosetests -w test --with-coverage --cover-package axi --cover-html --cover-html-dir=test-coverage "$@"
+		nose2-3 test --with-coverage --cover-package axi --cover-html --cover-html-dir=test-coverage "$@"
 		echo "Coverage information found at file://`pwd`/test/test-coverage"
 		;;
 	--clean)
 		rm -rf test/test-coverage test/.coverage testdb
 		;;
 	*)
-		python3 -m nose -w test "$@"
+		python3 -m nose2 test "$@"
 		;;
 esac
