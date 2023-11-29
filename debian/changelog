@@ -1,9 +1,32 @@
-apt-xapian-index (0.53) UNRELEASED; urgency=medium
+apt-xapian-index (0.54) UNRELEASED; urgency=medium
 
+  * QA upload.
+
+  * remove undeclared need for python3-six (Closes: #1032332, #1039456)
+  * bump to debhelper 13 & some forward compatibility with 14/15
+  * migrate from python3-nose to python3-nose2 (Closes: #1018310)
+  * review with mypy, remove more Python2 hybridation
+  * fix "unowned files after purge" (Closes: #863959)
+  * remove old references to deprecated debian_bundle
+  * fix remaining old Python2 "print" (Closes: #968060)
+  * provide a native systemd timer matching the cron job
+
+  [ Debian Janitor ]
   * Remove constraints unnecessary since stretch:
     + Build-Depends-Indep: Drop versioned constraint on bash-completion.
 
- -- Debian Janitor <janitor@jelmer.uk>  Sun, 14 Feb 2021 15:34:42 -0000
+  [ Gioele Barabucci ]
+  * d/post{inst,rm},preinst: Remove code for ancient versions
+
+ -- Alexandre Detiste <tchet@debian.org>  Wed, 29 Nov 2023 17:18:41 +0100
+
+apt-xapian-index (0.53) unstable; urgency=medium
+
+  * QA upload.
+  * Add the missing build dependency on python3-six. (Closes: #997109)
+  * Remove the dead Homepage. (Closes: #974718)
+
+ -- Adrian Bunk <bunk@debian.org>  Mon, 06 Dec 2021 20:13:46 +0200
 
 apt-xapian-index (0.52) unstable; urgency=medium
 
