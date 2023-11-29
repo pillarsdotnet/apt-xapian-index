@@ -47,10 +47,7 @@ try:
     import math
     import xapian
     import apt
-    try:
-        from debian import deb822
-    except ImportError:
-        from debian_bundle import deb822
+    from debian import deb822
     helponly = False
 except ImportError as e:
     print("%s: only help functions are implemented, for the sake of help2man" % str(e), file=sys.stderr)

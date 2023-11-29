@@ -1,10 +1,9 @@
 # Add debtags tags to the index
 
-import re, os, os.path
-try:
-    from debian import debtags
-except ImportError:
-    from debian_bundle import debtags
+import re
+import os
+import os.path
+from debian import debtags
 
 DEBTAGSDB = os.environ.get("AXI_DEBTAGS_DB", "/var/lib/debtags/package-tags")
 
@@ -14,7 +13,7 @@ class Debtags:
         Return general information about the plugin.
 
         The information returned is a dict with various keywords:
-         
+
          timestamp (required)
            the last modified timestamp of this data source.  This will be used
            to see if we need to update the database or not.  A timestamp of 0
