@@ -1,4 +1,4 @@
-apt-xapian-index (0.54) UNRELEASED; urgency=medium
+apt-xapian-index (0.54) unstable; urgency=low
 
   * QA upload.
 
@@ -11,6 +11,8 @@ apt-xapian-index (0.54) UNRELEASED; urgency=medium
   * provide a native systemd timer matching the cron job
   * fix Py2->3 fallout: "rdetails fails: TypeError:" (Closes: #940987)
   * review with mypy, remove more Python2 hybridation
+  * set Rules-Requires-Root: no
+  * d/control: remove redundant dh-python
 
   [ Debian Janitor ]
   * Remove constraints unnecessary since stretch:
@@ -19,7 +21,7 @@ apt-xapian-index (0.54) UNRELEASED; urgency=medium
   [ Gioele Barabucci ]
   * d/post{inst,rm},preinst: Remove code for ancient versions
 
- -- Alexandre Detiste <tchet@debian.org>  Wed, 29 Nov 2023 17:18:41 +0100
+ -- Alexandre Detiste <tchet@debian.org>  Wed, 29 Nov 2023 18:01:47 +0100
 
 apt-xapian-index (0.53) unstable; urgency=medium
 
