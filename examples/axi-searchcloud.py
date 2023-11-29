@@ -73,7 +73,7 @@ for p in deb822.Deb822.iter_paragraphs(open("/var/lib/debtags/vocabulary", "r"))
 def SimpleOrQuery(input_terms):
     """
     Simple OR Query
-    
+
     terms is an array of words
     """
 
@@ -194,7 +194,7 @@ class Demo:
         w = gtk.Window()
         w.connect('destroy', gtk.main_quit)
         w.set_default_size(400, 400)
-     
+
         self.model = gtk.ListStore(int, str, str)
 
         treeview = gtk.TreeView()
@@ -210,17 +210,17 @@ class Demo:
         column_name = gtk.TreeViewColumn ("Name", cell_name, text=1)
         column_name.set_sort_column_id(0)
         treeview.append_column(column_name)
-     
+
         cell_desc = gtk.CellRendererText()
         column_desc = gtk.TreeViewColumn ("Name", cell_desc, text=2)
         column_desc.set_sort_column_id(0)
         treeview.append_column(column_desc)
-     
-    	document = gtkhtml2.Document()
-    	document.clear()
-    	document.open_stream("text/html")
-    	document.write_stream("<html><body>Welcome, enter some text to start!</body></html>")
-    	document.close_stream()
+
+        document = gtkhtml2.Document()
+        document.clear()
+        document.open_stream("text/html")
+        document.write_stream("<html><body>Welcome, enter some text to start!</body></html>")
+        document.close_stream()
         self.view = gtkhtml2.View()
         self.view.set_document(document)
 
@@ -228,7 +228,7 @@ class Demo:
         scrolledwin.show()
         scrolledwin.set_policy(gtk.POLICY_NEVER, gtk.POLICY_AUTOMATIC)
         scrolledwin.add(treeview)
-        
+
         vbox = gtk.VBox(False, 0)
         vbox.pack_start(scrolledwin, True, True, 0)
         vbox.pack_start(self.view, True, True, 0)
@@ -241,16 +241,16 @@ class Demo:
         w.show_all()
         gtk.main()
 
-    def on_entry_changed(self, widget, *args):        
+    def on_entry_changed(self, widget, *args):
         packageslist, tags = SimpleOrQuery(widget.get_text().split())
-        
+
         self.model.clear()
         for item in packageslist:
             self.model.append(item)
-        
+
         doc = mark_text_up(tags)
         doc.connect('link_clicked', self.on_link_clicked)
-        self.view.set_document(doc)      
+        self.view.set_document(doc)
 
     def on_link_clicked(self, document, link):
     	self.entry.set_text(link + " " + self.entry.get_text().lstrip())
