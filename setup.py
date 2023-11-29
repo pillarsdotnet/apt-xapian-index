@@ -12,8 +12,8 @@ setup(name='apt-xapian-index',
       version=version,
       description='Xapian index of Debian packages',
 #      long_description=''
-      author=['Enrico Zini'],
-      author_email=['enrico@debian.org'],
+      author='Enrico Zini',
+      author_email='enrico@debian.org',
       url='http://www.enricozini.org/sw/apt-xapian-index/',
       ## install_requires = [
       ##     "debian", "apt", "xapian",
