@@ -1,16 +1,19 @@
 # -*- coding: utf-8 -*-
+from __future__ import annotations
+
 import unittest
 import axi
 import axi.indexer
 import os.path
 
 class AxiTestBase(unittest.TestCase):
-    def assertCleanIndex(self):
+    def assertCleanIndex(self) -> None:
         self.assert_(os.path.exists(axi.XAPIANINDEX))
         self.assert_(os.path.exists(axi.XAPIANDBSTAMP))
         self.assert_(os.path.exists(axi.XAPIANDBVALUES))
         self.assert_(os.path.exists(axi.XAPIANDBDOC))
         self.assert_(not os.path.exists(axi.XAPIANDBUPDATESOCK))
+        indexer: axi.indexer.Indexer | None
 
         # Index is clean and up to date: an indexer should tell us that it does
         # not need to run

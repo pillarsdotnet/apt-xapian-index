@@ -1,29 +1,33 @@
 # -*- coding: utf-8 -*-
-import unittest
-import os
-import axi
-import axi.indexer
+from __future__ import annotations
+
 import shutil
 import subprocess
+import unittest
+import os
+from typing import Iterator
+
+import axi
+import axi.indexer
 import tools
 
 def smallcache(pkglist=["apt", "libept-dev", "gedit"]):
-    class sc(object):
-        def __init__(self, cache):
+    class sc:
+        def __init__(self, cache) -> None:
             self._pkgs = pkglist
             self._cache = cache
 
-        def has_key(self, name):
+        def has_key(self, name: str) -> bool:
             return name in self._pkgs
 
-        def __len__(self):
+        def __len__(self) -> int:
             return len(self._pkgs)
 
-        def __iter__(self):
+        def __iter__(self) -> Iterator[str]:
             for p in self._pkgs:
                 yield self._cache[p]
 
-        def __getitem__(self, name):
+        def __getitem__(self, name: str):
             if name not in self._pkgs:
                 raise KeyError("`%s' not in wrapped cache" % name)
             return self._cache[name]
@@ -31,19 +35,22 @@ def smallcache(pkglist=["apt", "libept-dev", "gedit"]):
     return sc
 
 class TestIndexer(tools.AxiTestBase):
-    def setUp(self):
+    indexer: axi.indexer.Indexer | None
+
+    def setUp(self) -> None:
         # Remove the text index if it exists
         if os.path.exists(axi.XAPIANDBPATH): shutil.rmtree(axi.XAPIANDBPATH)
         # Prepare a quiet indexer
         progress = axi.indexer.SilentProgress()
         self.indexer = axi.indexer.Indexer(progress, True)
 
-    def tearDown(self):
+    def tearDown(self) -> None:
         # Explicitly set indexer to none, otherwise in the next setUp we rmtree
         # testdb before the indexer had a chance to delete its lock
         self.indexer = None
 
-    def testAptRebuild(self):
+    def testAptRebuild(self) -> None:
+        assert self.indexer
         self.indexer._test_wrap_apt_cache(smallcache())
 
         # No other indexers are running, ensure lock succeeds
@@ -61,7 +68,8 @@ class TestIndexer(tools.AxiTestBase):
         # Ensure that we have an index
         self.assertCleanIndex()
 
-    def testDeb822Rebuild(self):
+    def testDeb822Rebuild(self) -> None:
+        assert self.indexer
         pkgfile = os.path.join(axi.XAPIANDBPATH, "packages")
         subprocess.check_call("apt-cache show apt libept-dev gedit > " + pkgfile, shell=True)
 
@@ -80,7 +88,9 @@ class TestIndexer(tools.AxiTestBase):
         # Ensure that we have an index
         self.assertCleanIndex()
 
-    def testIncrementalRebuild(self):
+    def testIncrementalRebuild(self) -> None:
+        assert self.indexer
+        pre_indexer: axi.indexer.Indexer | None
         # Perform the initial indexing
         progress = axi.indexer.SilentProgress()
         pre_indexer = axi.indexer.Indexer(progress, True)
@@ -117,7 +127,8 @@ class TestIndexer(tools.AxiTestBase):
         # Ensure that we did not create a new index
         self.assertEqual(open(axi.XAPIANINDEX).read(), curidx)
 
-    def testIncrementalRebuildFromEmpty(self):
+    def testIncrementalRebuildFromEmpty(self) -> None:
+        assert self.indexer
         # Prepare an incremental update
         self.indexer._test_wrap_apt_cache(smallcache())
 
@@ -172,7 +183,7 @@ class TestIndexer(tools.AxiTestBase):
 #
 #
 #    def test_cookie(self):
-#        """ Environ: COOKIES """ 
+#        """ Environ: COOKIES """
 #        t = dict()
 #        t['a=a'] = {'a': 'a'}
 #        t['a=a; b=b'] = {'a': 'a', 'b':'b'}
@@ -182,7 +193,7 @@ class TestIndexer(tools.AxiTestBase):
 #            self.assertEqual(v, request.COOKIES)
 #
 #    def test_get(self):
-#        """ Environ: GET data """ 
+#        """ Environ: GET data """
 #        e = {}
 #        e['QUERY_STRING'] = 'a=a&a=1&b=b&c=c'
 #        request.bind(e, None)
@@ -192,9 +203,9 @@ class TestIndexer(tools.AxiTestBase):
 #        self.assertEqual(['b'], request.GET.getall('b'))
 #        self.assertEqual('1', request.GET['a'])
 #        self.assertEqual('b', request.GET['b'])
-#        
+#
 #    def test_post(self):
-#        """ Environ: POST data """ 
+#        """ Environ: POST data """
 #        sq = u'a=a&a=1&b=b&c=c'.encode('utf8')
 #        e = {}
 #        wsgiref.util.setup_testing_defaults(e)
@@ -211,7 +222,7 @@ class TestIndexer(tools.AxiTestBase):
 #        self.assertEqual('b', request.POST['b'])
 #
 #    def test_params(self):
-#        """ Environ: GET and POST are combined in request.param """ 
+#        """ Environ: GET and POST are combined in request.param """
 #        e = {}
 #        wsgiref.util.setup_testing_defaults(e)
 #        e['wsgi.input'].write(tob('b=b&c=p'))
@@ -224,7 +235,7 @@ class TestIndexer(tools.AxiTestBase):
 #        self.assertEqual('p', request.params['c'])
 #
 #    def test_getpostleak(self):
-#        """ Environ: GET and POST sh0uld not leak into each other """ 
+#        """ Environ: GET and POST should not leak into each other """
 #        e = {}
 #        wsgiref.util.setup_testing_defaults(e)
 #        e['wsgi.input'].write(u'b=b'.encode('utf8'))
@@ -237,7 +248,7 @@ class TestIndexer(tools.AxiTestBase):
 #        self.assertEqual(['b'], request.POST.keys())
 #
 #    def test_body(self):
-#        """ Environ: Request.body should behave like a file object factory """ 
+#        """ Environ: Request.body should behave like a file object factory """
 #        e = {}
 #        wsgiref.util.setup_testing_defaults(e)
 #        e['wsgi.input'].write(u'abc'.encode('utf8'))
@@ -257,7 +268,7 @@ class TestIndexer(tools.AxiTestBase):
 #        e['wsgi.input'].seek(0)
 #        e['CONTENT_LENGTH'] = str(1024*1000)
 #        request.bind(e, None)
-#        self.assertTrue(hasattr(request.body, 'fileno'))        
+#        self.assertTrue(hasattr(request.body, 'fileno'))
 #        self.assertEqual(1024*1000, len(request.body.read()))
 #        self.assertEqual(1024, len(request.body.read(1024)))
 #        self.assertEqual(1024*1000, len(request.body.readline()))
