@@ -83,13 +83,14 @@ if not helponly:
         return facets, tags
 
 
-    class DB(object):
+    class DB:
         class BasicFilter(xapian.ExpandDecider):
             def __init__(self, stemmer=None, exclude=None, prefix=None):
                 super(DB.BasicFilter, self).__init__()
                 self.stem = stemmer if stemmer else lambda x:x
                 self.exclude = set([self.stem(x) for x in exclude]) if exclude else set()
                 self.prefix = prefix
+
             def __call__(self, term):
                 term = term.decode('utf-8')
                 if len(term) < 4: return False
@@ -105,15 +106,15 @@ if not helponly:
                 return term[0].islower()
 
         class TermFilter(BasicFilter):
-            def __call__(self, term):
-                term = term.decode('utf-8')
+            def __call__(self, bterm: bytes) -> bool:
+                term = bterm.decode('utf-8')
                 if len(term) < 4: return False
                 if self.stem(term) in self.exclude: return False
                 return term[0].islower()
 
         class TagFilter(xapian.ExpandDecider):
-            def __call__(self, term):
-                term = term.decode('utf-8')
+            def __call__(self, bterm: bytes) -> bool:
+                term = bterm.decode('utf-8')
                 return term.startswith("XT")
 
         def __init__(self):
@@ -342,10 +343,10 @@ if not helponly:
                     break
                 first += 20
 
-class Cmdline(object):
+class Cmdline:
     BOOLWORDS = set(["and", "or", "not"])
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.name = "axi-cache"
 
         class Parser(OptionParser):
@@ -407,17 +408,17 @@ class Cmdline(object):
             cur_timestamp = os.path.getmtime(axi.XAPIANDBSTAMP)
             cur_time = time.strftime("%c", time.localtime(cur_timestamp))
             cur_time = "last updated: " + cur_time
-        except e:
+        except Exception as e:
             cur_timestamp = 0
             cur_time = "not available: " + str(e)
         print("Update timestamp: %s (%s)" % (axi.XAPIANDBSTAMP, cur_time))
         try:
             index_loc = open(axi.XAPIANINDEX).read().split(" ", 1)[1].strip()
             index_loc = "pointing to " + index_loc
-        except e:
+        except Exception as e:
             index_loc = "not available: " + str(e)
         print("Index location: %s (%s)" % (axi.XAPIANINDEX, index_loc))
-        def fileinfo(fname):
+        def fileinfo(fname: str) -> str:
             if os.path.exists(fname):
                 return fname
             else:
@@ -433,8 +434,8 @@ class Cmdline(object):
 
         # Aggregated value information
         # { valuename: { val=num, desc=shortdesc, plugins=[plugin names] } }
-        values, descs = axi.readValueDB()
-        values = dict(((a, dict(val=b, desc=descs[a], plugins=[])) for a, b in values.items()))
+        values_, descs = axi.readValueDB()
+        values = dict(((a, dict(val=b, desc=descs[a], plugins=[])) for a, b in values_.items()))
 
         # Aggregated data source information
         # { pathname: { desc=shortdesc, plugins=[plugin names] } }
@@ -530,7 +531,7 @@ class Cmdline(object):
 
         return 0
 
-    def do_search(self, args):
+    def do_search(self, args: list[str]) -> int:
         "search [terms]: start a new search"
         self.db = DB()
         self.db.set_query_args(args)
@@ -549,11 +550,11 @@ class Cmdline(object):
             self.db.save()
         return 0
 
-    def complete_search(self):
+    def complete_search(self) -> int:
         self.db = DB()
         if self.opts.tabcomplete == "partial" and len(self.args) == 1:
             # Simple prefix search
-            terms = set()
+            terms  = set()
             terms.update((str(term) for term in self.db.db.synonym_keys(self.args[0])))
             terms.update((term.term for term in self.db.db.allterms(self.args[0])))
             for term in sorted(terms):
@@ -575,7 +576,7 @@ class Cmdline(object):
         self.print_completions(self.db.get_matches())
         return 0
 
-    def do_again(self, args):
+    def do_again(self, args: list[str]) -> int:
         "again [query]: repeat the last search, possibly adding query terms"
         self.db = DB()
         self.db.set_query_args(args, secondary=True)
@@ -596,7 +597,7 @@ class Cmdline(object):
             self.db.save()
         return 0
 
-    def complete_again(self):
+    def complete_again(self) -> int:
         self.db = DB()
         qargs, partial = self.tabcomplete_query_args()
         self.db.set_query_args(qargs, secondary=True)
@@ -607,7 +608,7 @@ class Cmdline(object):
         self.print_completions(self.db.get_matches(first = 0))
         return 0
 
-    def do_last(self, args):
+    def do_last(self, args: list[str]) -> int:
         "last [count]: show the last results again"
         self.db = DB()
         try:
@@ -637,7 +638,7 @@ class Cmdline(object):
             self.db.save()
         return 0
 
-    def do_show(self, args):
+    def do_show(self, args: list[str]) -> None:
         "show pkgname[s]: run apt-cache show pkgname[s]"
         os.execvp("/usr/bin/apt-cache", ["apt-cache", "show"] + args)
 
@@ -680,12 +681,12 @@ class Cmdline(object):
         os.execvp("/usr/bin/apt-cache", ["apt-cache", "showsrc"] + args)
     complete_showsrc = complete_show
 
-    def do_depends(self, args):
+    def do_depends(self, args: list[str]) -> None:
         "depends pkgname[s]: run apt-cache depends pkgname[s]"
         os.execvp("/usr/bin/apt-cache", ["apt-cache", "depends"] + args)
     complete_depends = complete_show
 
-    def do_rdepends(self, args):
+    def do_rdepends(self, args: list[str]) -> None:
         "rdepends pkgname[s]: run apt-cache rdepends pkgname[s]"
         db = DB()
         for name in args:
@@ -693,10 +694,10 @@ class Cmdline(object):
             print("Reverse Depends:")
             for pfx in ("XRD", "XRR", "XRS", "XRE", "XRP", "XRB", "XRC"):
                 for pkg in db.get_rdeps(name, pfx):
-                    print(" ", pkg)
+                    print(" ", pkg.decode("utf-8"))
     complete_rdepends = complete_show
 
-    def do_rdetails(self, args):
+    def do_rdetails(self, args: list[str]) -> None:
         "rdetails pkgname[s]: show details of reverse relationships for the given packages"
         db = DB()
         for name in args:
@@ -713,17 +714,17 @@ class Cmdline(object):
                 print(name, tag, " ".join(deps))
     complete_rdetails = complete_show
 
-    def do_policy(self, args):
+    def do_policy(self, args: list[str]) -> None:
         "policy pkgname[s]: run apt-cache policy pkgname[s]"
         os.execvp("/usr/bin/apt-cache", ["apt-cache", "policy"] + args)
     complete_policy = complete_show
 
-    def do_madison(self, args):
+    def do_madison(self, args: list[str]) -> None:
         "madison pkgname[s]: run apt-cache madison pkgname[s]"
         os.execvp("/usr/bin/apt-cache", ["apt-cache", "madison"] + args)
     complete_madison = complete_show
 
-    def format_help(self, out):
+    def format_help(self, out) -> None:
         print("Commands:", file=out)
         itemlist = []
         maxusage = 0
@@ -741,7 +742,7 @@ class Cmdline(object):
         for usage, desc in [x for x in itemlist if "run apt-cache" in x[1]]:
             print("    %-*.*s  %s" % (maxusage, maxusage, usage, desc), file=out)
 
-    def do_help(self, args):
+    def do_help(self, args) -> int:
         "help: show a summary of commands"
         self.parser.print_help()
         return 0
@@ -753,7 +754,7 @@ class Cmdline(object):
         #res.sort()
         return res
 
-    def print_completions(self, matches):
+    def print_completions(self, matches) -> None:
         if self.opts.tabcomplete == "partial":
             prefix = self.args[-1] if self.args else None
             exclude = self.args[:-1]
@@ -767,7 +768,7 @@ class Cmdline(object):
             else:
                 print(s)
 
-    def print_matches(self, matches):
+    def print_matches(self, matches) -> None:
         if self.opts.tags:
             facets, tags = self.db.vocabulary()
             def describe_tag(tag):
@@ -782,7 +783,8 @@ class Cmdline(object):
             for res in self.db.get_suggestions(count=20, filter=DB.TagFilter()):
                 # Normalise the score in the interval [0, 1]
                 weight = math.log(res.weight)
-                if maxscore == None: maxscore = weight
+                if maxscore is None:
+                    maxscore = weight
                 score = float(weight) / maxscore
                 tag = self.db.unprefix(res.term.decode('utf-8'))[4:]
                 desc = describe_tag(tag)
