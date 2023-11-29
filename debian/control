@@ -3,7 +3,7 @@ Section: admin
 Priority: optional
 Maintainer: Debian QA Group <packages@qa.debian.org>
 Build-Depends:
- debhelper-compat (= 12),
+ debhelper-compat (= 13),
  dh-python | dh-sequence-python3,
 Build-Depends-Indep:
  bash-completion,
