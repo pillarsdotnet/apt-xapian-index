@@ -17,7 +17,7 @@ Build-Depends-Indep:
 Standards-Version: 3.9.8
 Vcs-Git: https://salsa.debian.org/debian/apt-xapian-index.git
 Vcs-Browser: https://salsa.debian.org/debian/apt-xapian-index
-Homepage: http://www.enricozini.org/sw/apt-xapian-index/
+Homepage: https://salsa.debian.org/debian/apt-xapian-index/
 
 Package: apt-xapian-index
 Architecture: all
