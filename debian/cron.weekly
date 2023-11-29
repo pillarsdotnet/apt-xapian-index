@@ -1,5 +1,7 @@
 #!/bin/sh
 
+[ -d /run/systemd/system ] && exit 0
+
 CMD=/usr/sbin/update-apt-xapian-index
 
 # ionice should not be called in a virtual environment
