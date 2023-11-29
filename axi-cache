@@ -121,7 +121,7 @@ if not helponly:
             try:
                 self.db = xapian.Database(axi.XAPIANINDEX)
             except xapian.DatabaseOpeningError:
-                print >>sys.stderr, "Index not available: please run update-apt-xapian-index" 
+                print("Index not available: please run update-apt-xapian-index", file=sys.stderr)
                 sys.exit(2)
 
             self.stem = xapian.Stem("english")
@@ -232,7 +232,7 @@ if not helponly:
                     xapian.QueryParser.FLAG_AUTO_SYNONYMS)
                 self.query = xapian.Query(xapian.Query.OP_AND, self.query, secondary)
 
-            # print "Query:", self.query
+            # print("Query:", self.query)
 
             # Build the enquire with the query
             self.enquire = xapian.Enquire(self.db)
@@ -494,11 +494,11 @@ class Cmdline(object):
 
         # Plugin information
         # { name: { path=path, desc=desc, status=status } }
-        #print "Plugins:"
+        #print("Plugins:")
         #maxname = max((len(x) for x in plugins.iterkeys()))
         #for name, info in sorted(plugins.iteritems(), key=lambda x:x[0]):
-        #    print "  %s:" % info["path"]
-        #    print "    ", info["desc"]
+        #    print("  %s:" % info["path"])
+        #    print("    ", info["desc"])
         print("Plugin status:")
         maxname = max((len(x) for x in plugins))
         for name, info in sorted(plugins.items(), key=itemgetter(0)):
@@ -846,8 +846,8 @@ class Cmdline(object):
             try:
                 return f(self.args)
             except xapian.FeatureUnavailableError:
-                print >>sys.stderr, "Existing Xapian index is incompatible, please rebuild it using\n"
-                print >>sys.stderr, "the update-apt-xapian-index command run as root (using sudo/su).\n"
+                print("Existing Xapian index is incompatible, please rebuild it using", file=sys.stderr)
+                print("the update-apt-xapian-index command run as root (using sudo/su).", file=sys.stderr)
                 return 1
 
 if __name__ == "__main__":
