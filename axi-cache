@@ -25,8 +25,6 @@
 #  - save NAME  save the query to be recalled later with @NAME (or if notmuch
 #    has a syntax for saved queries, recycle it)
 
-from __future__ import print_function
-
 from operator import itemgetter
 from optparse import OptionParser
 from six import StringIO
