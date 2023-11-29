@@ -5,6 +5,7 @@ set -e
 if [ "$1" = "remove" -o "$1" = "purge" ]; then
 	echo "Removing index /var/lib/apt-xapian-index..."
 	rm -rf /var/cache/apt-xapian-index
+	rm -rf /var/lib/apt-xapian-index
 fi
 
 if [ "$1" = "remove" -o "$1" = "purge" ]; then
