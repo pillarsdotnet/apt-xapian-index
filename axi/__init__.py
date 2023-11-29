@@ -43,15 +43,18 @@ DEFAULT_VALUE_DESCS = dict(
         packagesize="package size"
 )
 
-def readValueDB(pathname=XAPIANDBVALUES, quiet=False):
+def readValueDB(
+    pathname: str = XAPIANDBVALUES,
+    quiet: bool = False
+) -> tuple[dict[str, int], dict[str, str]]:
     """
     Read the "/etc/services"-style database of value indices
     """
     try:
         re_empty = re.compile("^\s*(?:#.*)?$")
         re_value = re.compile("^(\S+)\s+(\d+)(?:\s*#\s*(.+))?$")
-        values = {}
-        descs = {}
+        values: dict[str, int] = {}
+        descs: dict[str, str] = {}
         for idx, line in enumerate(open(pathname)):
             # Skip empty lines and comments
             if re_empty.match(line): continue
