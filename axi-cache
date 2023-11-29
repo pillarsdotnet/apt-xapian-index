@@ -709,8 +709,9 @@ class Cmdline:
                     ("XRP", "pre"),
                     ("XRB", "bre"),
                     ("XRC", "con")):
-                deps = list(db.get_rdeps(name, pfx))
-                if not deps: continue
+                deps = map(lambda x: x.decode('utf-8'), db.get_rdeps(name, pfx))
+                if not deps:
+                    continue
                 print(name, tag, " ".join(deps))
     complete_rdetails = complete_show
 

@@ -5,11 +5,12 @@ apt-xapian-index (0.54) UNRELEASED; urgency=medium
   * remove undeclared need for python3-six (Closes: #1032332, #1039456)
   * bump to debhelper 13 & some forward compatibility with 14/15
   * migrate from python3-nose to python3-nose2 (Closes: #1018310)
-  * review with mypy, remove more Python2 hybridation
   * fix "unowned files after purge" (Closes: #863959)
   * remove old references to deprecated debian_bundle
   * fix remaining old Python2 "print" (Closes: #968060)
   * provide a native systemd timer matching the cron job
+  * fix Py2->3 fallout: "rdetails fails: TypeError:" (Closes: #940987)
+  * review with mypy, remove more Python2 hybridation
 
   [ Debian Janitor ]
   * Remove constraints unnecessary since stretch:
