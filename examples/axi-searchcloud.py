@@ -60,6 +60,7 @@ from debian import deb822
 db = xapian.Database(XAPIANDB)
 
 # Instantiate the APT cache as well
+import apt
 cache = apt.Cache()
 
 # Facet name -> Short description
