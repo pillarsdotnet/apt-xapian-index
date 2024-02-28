@@ -51,8 +51,8 @@ def readValueDB(
     Read the "/etc/services"-style database of value indices
     """
     try:
-        re_empty = re.compile("^\s*(?:#.*)?$")
-        re_value = re.compile("^(\S+)\s+(\d+)(?:\s*#\s*(.+))?$")
+        re_empty = re.compile(r"^\s*(?:#.*)?$")
+        re_value = re.compile(r"^(\S+)\s+(\d+)(?:\s*#\s*(.+))?$")
         values: dict[str, int] = {}
         descs: dict[str, str] = {}
         for idx, line in enumerate(open(pathname)):
