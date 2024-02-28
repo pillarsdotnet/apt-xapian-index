@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import errno
 import fcntl
-import imp
 import itertools
 import os
 import pickle
@@ -32,6 +31,7 @@ import socket
 import sys
 import textwrap
 import time
+from importlib.machinery import SourceFileLoader
 from operator import itemgetter
 from types import TracebackType
 from typing import TYPE_CHECKING, Any, Iterable, Iterator
@@ -62,7 +62,7 @@ class Addon:
         oldpath = sys.path
         try:
             sys.path.append(os.path.dirname(fname))
-            self.module = imp.load_source("axi.plugin_" + self.name, fname)
+            self.module = SourceFileLoader("axi.plugin_" + self.name, fname).load_module()
         finally:
             sys.path = oldpath
         try:
