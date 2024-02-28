@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 
-import sys
 import os.path
+import sys
 from distutils.core import setup
 
 for line in open(os.path.join(os.path.dirname(sys.argv[0]),'update-apt-xapian-index')):

@@ -4,15 +4,18 @@
 # To Public License, Version 2, as published by Sam Hocevar. See
 # http://sam.zoy.org/wtfpl/COPYING for more details.
 
-import os, re
+import os
+import re
+import warnings
+
 import xapian
 
-import warnings
 # Setup configuration
 # This tells python-apt that we've seen the warning about the API not being
 # stable yet, and we don't want to see every time we run the program
 warnings.filterwarnings("ignore","apt API not stable yet")
 import apt
+
 warnings.resetwarnings()
 
 

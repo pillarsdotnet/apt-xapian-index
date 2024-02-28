@@ -4,8 +4,10 @@ try:
     HAS_APT=True
 except ImportError:
     HAS_APT=False
-import os, os.path
+import os
+import os.path
 import re
+
 
 class Relations:
     def __init__(self):

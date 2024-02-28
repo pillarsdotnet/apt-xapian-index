@@ -6,7 +6,9 @@ try:
     HAS_APT=True
 except ImportError:
     HAS_APT=False
-import re, os, os.path
+import os
+import os.path
+import re
 
 DEBTAGSDB = os.environ.get("AXI_DEBTAGS_DB", "/var/lib/debtags/package-tags")
 

@@ -20,8 +20,8 @@
 
 import os
 import os.path
-import sys
 import re
+import sys
 
 # Setup configuration
 PLUGINDIR = os.environ.get("AXI_PLUGIN_DIR", "/usr/share/apt-xapian-index/plugins")

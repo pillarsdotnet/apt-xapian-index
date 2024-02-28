@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
 from __future__ import annotations
 
+import os.path
 import unittest
+
 import axi
 import axi.indexer
-import os.path
+
 
 class AxiTestBase(unittest.TestCase):
     def assertCleanIndex(self) -> None:

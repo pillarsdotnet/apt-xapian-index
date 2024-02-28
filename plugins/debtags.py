@@ -1,8 +1,9 @@
 # Add debtags tags to the index
 
-import re
 import os
 import os.path
+import re
+
 from debian import debtags
 
 DEBTAGSDB = os.environ.get("AXI_DEBTAGS_DB", "/var/lib/debtags/package-tags")

@@ -3,13 +3,14 @@ try:
     HAS_APT=True
 except ImportError:
     HAS_APT=False
-import xapian
-import re
-import os
 import codecs
-from debian import deb822
-
+import os
+import re
 from urllib.parse import unquote
+
+import xapian
+
+from debian import deb822
 
 APTLISTDIR="/var/lib/apt/lists"
 

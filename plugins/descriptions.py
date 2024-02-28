@@ -4,9 +4,12 @@ try:
     HAS_APT=True
 except ImportError:
     HAS_APT=False
-import xapian
+import os
+import os.path
 import re
-import os, os.path
+
+import xapian
+
 
 class Descriptions:
     def info(self):

@@ -1,13 +1,15 @@
 try:
+    from xdg import Locale
     from xdg.DesktopEntry import DesktopEntry
     from xdg.Exceptions import ParsingError
-    from xdg import Locale
     HAS_XDG=True
 except ImportError as e:
     HAS_XDG=False
 
+import os
+import os.path
+
 import xapian
-import os, os.path
 
 APPINSTALLDIR="/usr/share/app-install/desktop/"
 

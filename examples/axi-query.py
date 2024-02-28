@@ -20,9 +20,10 @@
 # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #
 
-from aptxapianindex import *
-from optparse import OptionParser
 import sys
+from optparse import OptionParser
+
+from aptxapianindex import *
 
 VERSION="0.1"
 
@@ -44,12 +45,15 @@ parser.add_option("-s", "--sort", help="sort by the given value, as listed in %s
 
 
 import os
-import xapian
 import warnings
+
+import xapian
+
 # Yes, apt, thanks, I know, the api isn't stable, thank you so very much
 #warnings.simplefilter('ignore', FutureWarning)
 warnings.filterwarnings("ignore","apt API not stable yet")
 import apt
+
 warnings.resetwarnings()
 
 # Access the Xapian index

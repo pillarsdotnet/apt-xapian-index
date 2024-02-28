@@ -18,8 +18,8 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
-from optparse import OptionParser
 import sys
+from optparse import OptionParser
 
 VERSION="0.1"
 
@@ -43,9 +43,9 @@ parser = Parser(usage="usage: %prog [options] keywords",
 # Import the rest here so we don't need dependencies to be installed only to
 # print commandline help
 import os
+
 import xapian
 from aptxapianindex import *
-
 
 # Instantiate a xapian.Database object for read only access to the index
 db = xapian.Database(XAPIANDB)

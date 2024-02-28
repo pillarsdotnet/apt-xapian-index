@@ -3,11 +3,13 @@ try:
     HAS_APT=True
 except ImportError:
     HAS_APT=False
-import pickle
 import os
 import os.path
+import pickle
 import time
+
 import xapian
+
 
 class CatalogedTime:
     

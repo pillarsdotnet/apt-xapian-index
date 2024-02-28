@@ -4,8 +4,11 @@ try:
     HAS_APT=True
 except ImportError:
     HAS_APT=False
+import os
+import os.path
+
 import xapian
-import os, os.path
+
 
 class Sections:
     def info(self, **kw):

@@ -1,15 +1,17 @@
 # -*- coding: utf-8 -*-
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import unittest
-import os
 from typing import Iterator
+
+import tools
 
 import axi
 import axi.indexer
-import tools
+
 
 def smallcache(pkglist=["apt", "libept-dev", "gedit"]):
     class sc:

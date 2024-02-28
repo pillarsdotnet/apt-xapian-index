@@ -1,9 +1,11 @@
 #!/usr/bin/python3
 
-import dbus
 import os
-import glib
+
+import dbus
 import dbus.mainloop.glib
+import glib
+
 dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
 
 def finished(res):

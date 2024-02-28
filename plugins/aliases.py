@@ -1,5 +1,7 @@
+import os
+import os.path
+
 import xapian
-import os, os.path
 
 AXI_ALIASES = os.environ.get("AXI_ALIASES", "/etc/apt-xapian-index/aliases/:/usr/share/apt-xapian-index/aliases/")
 

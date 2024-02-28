@@ -25,11 +25,13 @@
 #  - save NAME  save the query to be recalled later with @NAME (or if notmuch
 #    has a syntax for saved queries, recycle it)
 
+import os
+import os.path
+import sys
+from io import StringIO
 from operator import itemgetter
 from optparse import OptionParser
-from io import StringIO
-import sys
-import os, os.path
+
 import axi
 
 VERSION="0.47"
@@ -42,11 +44,13 @@ XDG_CACHE_HOME = os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")
 CACHEFILE = os.path.join(XDG_CACHE_HOME, "axi-cache.state")
 
 try:
-    from configparser import RawConfigParser
-    import re
     import math
-    import xapian
+    import re
+    from configparser import RawConfigParser
+
     import apt
+    import xapian
+
     from debian import deb822
     helponly = False
 except ImportError as e:
@@ -399,9 +403,11 @@ class Cmdline:
 
     def do_info(self, args):
         "info: print information about the apt-xapian-index environment"
-        import time
         import datetime
+        import time
+
         import axi.indexer
+
         # General info
         print("Main data directory:", axi.XAPIANDBPATH)
         try:

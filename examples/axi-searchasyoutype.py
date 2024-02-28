@@ -18,8 +18,8 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
-from optparse import OptionParser
 import sys
+from optparse import OptionParser
 
 VERSION="0.1"
 
@@ -44,9 +44,9 @@ parser.add_option("-t", "--type", help="package type, one of 'game', 'gui', 'cmd
 # Import the rest here so we don't need dependencies to be installed only to
 # print commandline help
 import os
+
 import xapian
 from aptxapianindex import *
-
 
 # Instantiate a xapian.Database object for read only access to the index
 db = xapian.Database(XAPIANDB)
@@ -57,6 +57,7 @@ cache = apt.Cache()
 import curses
 import curses.wrapper
 import re
+
 
 class Results:
     """

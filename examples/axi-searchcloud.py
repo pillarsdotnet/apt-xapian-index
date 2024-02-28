@@ -20,8 +20,8 @@
 
 # Note: this program needs python-gtkhtml2 to work
 
-from optparse import OptionParser
 import sys
+from optparse import OptionParser
 
 VERSION="0.1"
 
@@ -42,15 +42,18 @@ parser.add_option("-t", "--type", help="package type, one of 'game', 'gui', 'cmd
 
 (options, args) = parser.parse_args()
 
-import gtk, pygtk
-
+import math
 # Import the rest here so we don't need dependencies to be installed only to
 # print commandline help
-import os, math
+import os
+
+import gtk
+import gtkhtml2
+import pygtk
 import xapian
 from aptxapianindex import *
+
 from debian import deb822
-import gtkhtml2
 
 # Instantiate a xapian.Database object for read only access to the index
 db = xapian.Database(XAPIANDB)

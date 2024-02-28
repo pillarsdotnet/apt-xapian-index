@@ -20,23 +20,26 @@
 #
 from __future__ import annotations
 
-import axi
-import sys
-import os
-import imp
-import socket, errno
+import errno
 import fcntl
-import textwrap
-import xapian
-import shutil
+import imp
 import itertools
-import time
-import re
+import os
 import pickle
+import re
+import shutil
+import socket
+import sys
+import textwrap
+import time
 from operator import itemgetter
 from types import TracebackType
-from typing import Any, Iterable, Iterator, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, Iterable, Iterator
 from urllib.parse import unquote
+
+import xapian
+
+import axi
 
 if TYPE_CHECKING:
     import apt
@@ -468,6 +471,7 @@ class Indexer:
             #warnings.filterwarnings("ignore","apt API not stable yet")
             import apt
             import apt_pkg
+
             #warnings.resetwarnings()
 
             if self.quietapt:
