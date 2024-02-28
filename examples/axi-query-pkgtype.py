@@ -44,11 +44,13 @@ parser.add_option("-t", "--type", help="package type, one of 'game', 'gui', 'cmd
 
 # Import the rest here so we don't need dependencies to be installed only to
 # print commandline help
-import os
 import warnings
 
 import xapian
-from aptxapianindex import *
+from aptxapianindex import (
+    XAPIANDB,
+    termsForSimpleQuery,
+)
 
 # This tells python-apt that we've seen the warning about the API not being
 # stable yet, and we don't want to see every time we run the program

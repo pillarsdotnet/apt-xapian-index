@@ -23,7 +23,11 @@
 import sys
 from optparse import OptionParser
 
-from aptxapianindex import *
+from aptxapianindex import (
+    XAPIANDB,
+    XAPIANDBVALUES,
+    readValueDB,
+)
 
 VERSION="0.1"
 
@@ -44,7 +48,6 @@ parser.add_option("-s", "--sort", help="sort by the given value, as listed in %s
 (options, args) = parser.parse_args()
 
 
-import os
 import warnings
 
 import xapian

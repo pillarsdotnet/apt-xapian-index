@@ -1,7 +1,5 @@
 #!/usr/bin/python3
 
-import os
-
 import dbus
 import dbus.mainloop.glib
 import glib

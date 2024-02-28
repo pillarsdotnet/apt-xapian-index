@@ -45,7 +45,6 @@ CACHEFILE = os.path.join(XDG_CACHE_HOME, "axi-cache.state")
 
 try:
     import math
-    import re
     from configparser import RawConfigParser
 
     import apt

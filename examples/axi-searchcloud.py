@@ -45,13 +45,14 @@ parser.add_option("-t", "--type", help="package type, one of 'game', 'gui', 'cmd
 import math
 # Import the rest here so we don't need dependencies to be installed only to
 # print commandline help
-import os
-
 import gtk
 import gtkhtml2
-import pygtk
 import xapian
-from aptxapianindex import *
+from aptxapianindex import (
+    XAPIANDB,
+    termsForSimpleQuery,
+    addSimpleFilterToQuery,
+)
 
 from debian import deb822
 

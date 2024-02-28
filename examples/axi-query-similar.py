@@ -42,10 +42,11 @@ parser = Parser(usage="usage: %prog [options] package(s)",
 
 # Import the rest here so we don't need dependencies to be installed only to
 # print commandline help
-import os
-
 import xapian
-from aptxapianindex import *
+from aptxapianindex import (
+    XAPIANDB,
+    show_mset,
+)
 
 # Instantiate a xapian.Database object for read only access to the index
 db = xapian.Database(XAPIANDB)

@@ -43,10 +43,13 @@ parser.add_option("-t", "--type", help="package type, one of 'game', 'gui', 'cmd
 
 # Import the rest here so we don't need dependencies to be installed only to
 # print commandline help
-import os
-
 import xapian
-from aptxapianindex import *
+from aptxapianindex import (
+    XAPIANDB,
+    termsForSimpleQuery,
+    addSimpleFilterToQuery,
+    show_mset,
+)
 
 # Instantiate a xapian.Database object for read only access to the index
 db = xapian.Database(XAPIANDB)
