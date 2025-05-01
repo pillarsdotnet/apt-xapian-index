@@ -1,0 +1,4 @@
+---
+include:
+  - https://download.ixit.cz/salsa-ci-1.yml
+  - https://salsa.debian.org/salsa-ci-team/pipeline/raw/master/pipeline-jobs.yml
