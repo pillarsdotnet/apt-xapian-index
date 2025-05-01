@@ -1,7 +1,7 @@
 Source: apt-xapian-index
 Section: admin
 Priority: optional
-Maintainer: Debian QA Group <packages@qa.debian.org>
+Maintainer: Ilu <ilu@solydxk.com>
 Build-Depends:
  debhelper-compat (= 13),
  dh-sequence-python3,
