@@ -1,7 +1,7 @@
 #!/bin/sh
 set -e
 
-apt-get update ||:
+apt-get update
 
 update-apt-xapian-index --force
 
