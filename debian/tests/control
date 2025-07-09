@@ -1,0 +1,4 @@
+Tests: search-for-dpkg
+Depends: @
+Restrictions: needs-root, needs-internet
+
