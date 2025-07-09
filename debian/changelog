@@ -1,8 +1,14 @@
 apt-xapian-index (0.57) unstable; urgency=medium
 
+  [ Ilu ]
   * Reintroduce package
 
- -- Ilu <ilu@solydxk.com>  Thu, 01 May 2025 23:33:56 +0200
+  [ Daniel Gröber ]
+  * Add missing python3-six depends (Closes: #1108343)
+  * Modernize d/copyright
+  * Add a simple autopkgtest
+
+ -- Daniel Gröber <dxld@darkboxed.org>  Wed, 09 Jul 2025 15:02:08 +0200
 
 apt-xapian-index (0.56) unstable; urgency=medium
 
