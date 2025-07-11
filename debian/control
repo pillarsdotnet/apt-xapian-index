@@ -15,7 +15,7 @@ Build-Depends-Indep:
  python3-nose2,
  python3-setuptools,
  python3-xapian,
-Standards-Version: 3.9.8
+Standards-Version: 4.7.2
 Vcs-Git: https://salsa.debian.org/debian/apt-xapian-index.git
 Vcs-Browser: https://salsa.debian.org/debian/apt-xapian-index
 Homepage: https://salsa.debian.org/debian/apt-xapian-index/
