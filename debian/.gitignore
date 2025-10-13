@@ -1,7 +1,0 @@
-/.debhelper/
-/apt-xapian-index/
-/debhelper-build-stamp
-/files
-/*.debhelper.log
-/*.debhelper
-/*.substvars

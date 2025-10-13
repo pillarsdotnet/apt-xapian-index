@@ -1,8 +1,0 @@
-axi-cache.1
-update-apt-xapian-index.8
-__pycache__/
-*.pyc
-*~
-.pybuild/
-apt_xapian_index.egg-info/
-build/
