@@ -1,3 +1,16 @@
+apt-xapian-index (0.59) unstable; urgency=medium
+
+  [ Olly Betts ]
+  * Update to be compatible with Xapian 2
+
+  [ Alexandre Detiste ]
+  * Drop "Rules-Requires-Root: no": it is the default now
+  * Bump Standards-Version to 4.7.3, drop Priority: tag
+  * Rewrite d/rules with newer & shorter syntax
+  * Replace obsolete distutils with setuptools
+
+ -- Alexandre Detiste <tchet@debian.org>  Mon, 09 Mar 2026 08:16:30 +0100
+
 apt-xapian-index (0.58) unstable; urgency=medium
 
   [ Daniel Gröber ]
