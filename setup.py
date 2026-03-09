@@ -2,7 +2,7 @@
 
 import os.path
 import sys
-from distutils.core import setup
+from setuptools import setup
 
 for line in open(os.path.join(os.path.dirname(sys.argv[0]),'update-apt-xapian-index')):
     if line.startswith('VERSION='):
