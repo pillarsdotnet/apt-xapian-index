@@ -5,10 +5,9 @@ RELEASE_PACKAGE=apt-xapian-index
 PFX=$(CURDIR)/debian/apt-xapian-index
 
 %:
-	dh $@ --with=python3 --buildsystem=pybuild
+	dh $@ --buildsystem=pybuild
 
-override_dh_auto_build:
-	dh_auto_build
+execute_after_dh_auto_build:
 	help2man --name='rebuild the Apt Xapian Index' --section=8 --no-info ./update-apt-xapian-index > update-apt-xapian-index.8
 	COLUMNS=200 help2man --name='query the Apt Xapian Index' --section=1 --no-info ./axi-cache > axi-cache.1
 
@@ -18,8 +17,7 @@ ifeq (, $(findstring nocheck, $(DEB_BUILD_OPTIONS)))
 	./runtests -v
 endif
 
-override_dh_auto_install:
-	dh_auto_install
+execute_after_dh_auto_install:
 	mv $(PFX)/usr/bin/update-apt-xapian-index \
 	   $(PFX)/usr/sbin/update-apt-xapian-index
 	# Install the plugins
@@ -29,8 +27,7 @@ override_dh_auto_install:
 	# Install bash completion
 	dh_bash-completion
 
-override_dh_auto_clean:
-	dh_auto_clean
+execute_dh_auto_clean:
 	find . -name "*.pyc" -delete
 	rm -rf testdb
 	rm -f update-apt-xapian-index.8 axi-cache.1
