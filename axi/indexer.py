@@ -396,8 +396,8 @@ class ExecutionTime:
     """
     Helper that can be used in with statements to have a simple
     measure of the timing of a particular block of code, e.g.
-    with ExecutionTime("db flush"):
-        db.flush()
+    with ExecutionTime("db commit"):
+        db.commit()
     """
     def __init__(self, info: str = "") -> None:
         self.info = info
@@ -736,7 +736,7 @@ class Indexer:
         # finished
         for a in self.plugins:
             a.finished()
-        db.flush()
+        db.commit()
         self.progress.end()
 
     def incrementalUpdate(self) -> None:
@@ -779,7 +779,7 @@ class Indexer:
         #db.commit_transaction();
         for a in self.plugins:
             a.finished()
-        db.flush()
+        db.commit()
         self.progress.end()
 
     def rebuild(self, pkgfiles: Iterable[str] | None = None) -> None:
