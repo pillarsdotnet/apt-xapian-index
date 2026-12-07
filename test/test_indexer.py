@@ -7,13 +7,18 @@ import subprocess
 import unittest
 from typing import Iterator
 
-import tools
+from . import tools
 
 import axi
 import axi.indexer
 
 
-def smallcache(pkglist=["apt", "libept-dev", "gedit"]):
+def smallcache(pkglist=None):
+    # Resolved on call, not in the signature, so importing this module does
+    # not open the apt cache.
+    if pkglist is None:
+        pkglist = tools.pkgnames(3)
+
     class sc:
         def __init__(self, cache) -> None:
             self._pkgs = pkglist
@@ -56,10 +61,10 @@ class TestIndexer(tools.AxiTestBase):
         self.indexer._test_wrap_apt_cache(smallcache())
 
         # No other indexers are running, ensure lock succeeds
-        self.assert_(self.indexer.lock())
+        self.assertTrue(self.indexer.lock())
 
         # No index exists, so the indexer should decide it needs to run
-        self.assert_(self.indexer.setupIndexing())
+        self.assertTrue(self.indexer.setupIndexing())
 
         # Perform a rebuild
         self.indexer.rebuild()
@@ -73,13 +78,17 @@ class TestIndexer(tools.AxiTestBase):
     def testDeb822Rebuild(self) -> None:
         assert self.indexer
         pkgfile = os.path.join(axi.XAPIANDBPATH, "packages")
-        subprocess.check_call("apt-cache show apt libept-dev gedit > " + pkgfile, shell=True)
+        # No shell: the names come from the apt cache, but there is no reason
+        # to hand them to one to get a redirection.
+        with open(pkgfile, "wb") as out:
+            subprocess.check_call(
+                ["apt-cache", "show"] + tools.pkgnames(3), stdout=out)
 
         # No other indexers are running, ensure lock succeeds
-        self.assert_(self.indexer.lock())
+        self.assertTrue(self.indexer.lock())
 
         # No index exists, so the indexer should decide it needs to run
-        self.assert_(self.indexer.setupIndexing())
+        self.assertTrue(self.indexer.setupIndexing())
 
         # Perform a rebuild
         self.indexer.rebuild([pkgfile])
@@ -96,9 +105,13 @@ class TestIndexer(tools.AxiTestBase):
         # Perform the initial indexing
         progress = axi.indexer.SilentProgress()
         pre_indexer = axi.indexer.Indexer(progress, True)
-        pre_indexer._test_wrap_apt_cache(smallcache(["apt", "libept-dev", "gedit"]))
-        self.assert_(pre_indexer.lock())
-        self.assert_(pre_indexer.setupIndexing())
+        # Two overlapping sets, differing by one package, so the incremental
+        # path below has something to add and something to drop.
+        before = tools.pkgnames(3)
+        after = [before[0], tools.pkgnames(1, offset=3)[0], before[2]]
+        pre_indexer._test_wrap_apt_cache(smallcache(before))
+        self.assertTrue(pre_indexer.lock())
+        self.assertTrue(pre_indexer.setupIndexing())
         pre_indexer.rebuild()
         pre_indexer = None
         curidx = open(axi.XAPIANINDEX).read()
@@ -107,15 +120,15 @@ class TestIndexer(tools.AxiTestBase):
         self.assertCleanIndex()
 
         # Prepare an incremental update
-        self.indexer._test_wrap_apt_cache(smallcache(["apt", "coreutils", "gedit"]))
+        self.indexer._test_wrap_apt_cache(smallcache(after))
 
         # No other indexers are running, ensure lock succeeds
-        self.assert_(self.indexer.lock())
+        self.assertTrue(self.indexer.lock())
 
         # An index exists the plugin modification timestamps are the same, so
         # we need to force the indexer to run
-        self.assert_(not self.indexer.setupIndexing())
-        self.assert_(self.indexer.setupIndexing(force=True))
+        self.assertTrue(not self.indexer.setupIndexing())
+        self.assertTrue(self.indexer.setupIndexing(force=True))
 
         # Perform a rebuild
         self.indexer.incrementalUpdate()
@@ -135,10 +148,10 @@ class TestIndexer(tools.AxiTestBase):
         self.indexer._test_wrap_apt_cache(smallcache())
 
         # No other indexers are running, ensure lock succeeds
-        self.assert_(self.indexer.lock())
+        self.assertTrue(self.indexer.lock())
 
         # No index exists, so the indexer should decide it needs to run
-        self.assert_(self.indexer.setupIndexing())
+        self.assertTrue(self.indexer.setupIndexing())
 
         # Perform an incremental rebuild, which should fall back on a normal
         # one

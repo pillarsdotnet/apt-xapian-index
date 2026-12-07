@@ -27,8 +27,12 @@ execute_after_dh_auto_install:
 	# Install bash completion
 	dh_bash-completion
 
-execute_dh_auto_clean:
+# execute_AFTER_dh_auto_clean. There is no such debhelper hook as
+# "execute_dh_auto_clean", so dh never ran any of this and the generated
+# manual pages and the test database were left behind by every build.
+execute_after_dh_auto_clean:
 	find . -name "*.pyc" -delete
+	find . -name __pycache__ -type d -empty -delete
 	rm -rf testdb
 	rm -f update-apt-xapian-index.8 axi-cache.1
 
